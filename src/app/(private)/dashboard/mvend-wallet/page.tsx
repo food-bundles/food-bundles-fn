@@ -11,6 +11,7 @@ import RegisterMerchantModal from "./_components/RegisterMerchantModal";
 import RegisterAgainDialog from "./_components/RegisterAgainDialog";
 import SetPinDialog from "./_components/SetPinDialog";
 import MvendStatement from "./_components/MvendStatement";
+import WalletDetails from "./_components/WalletDetails";
 
 const rwf = (n: number) => `${Math.round(n).toLocaleString()} RWF`;
 
@@ -117,6 +118,9 @@ export default function MvendWalletPage() {
           </div>
         </div>
       </section>
+
+      {/* Live wallet: the code customers pay to, and the wallet's details */}
+      {overview && connected && <WalletDetails overview={overview} />}
 
       {overview && !connected && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5" aria-label="Connection">
