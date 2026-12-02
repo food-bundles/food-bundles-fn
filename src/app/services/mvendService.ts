@@ -80,6 +80,10 @@ export interface MvendMerchant {
   walletStatus?: string | null;
   businessName?: string | null;
   registeredAt?: string | null;
+  /** The code people pay to (MoMo, Airtel, banks): MVend sends it once the wallet exists */
+  merchantCode?: string | number | null;
+  pinSet?: boolean;
+  pinSetAt?: string | null;
 }
 
 export const mvendMerchantService = {
