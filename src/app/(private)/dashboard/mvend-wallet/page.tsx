@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { format } from "date-fns";
-import { ArrowDownLeft, ArrowUpRight, Check, Circle, Loader2, RefreshCw, Wallet, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, Circle, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAdminAccess } from "@/app/hooks/useAdminAccess";
@@ -49,8 +49,6 @@ export default function MvendWalletPage() {
   const [registerOpen, setRegisterOpen] = useState(false);
   const [againOpen, setAgainOpen] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
-  // Bumped by Refresh so the statement reloads too
-  const [reloadKey, setReloadKey] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -82,16 +80,10 @@ export default function MvendWalletPage() {
   const walletReady = !!overview?.status.steps.find((s) => s.key === "wallet")?.ok;
   const pinSet = !!overview?.status.steps.find((s) => s.key === "pin")?.ok;
 
-  const refresh = () => {
-    load();
-    setReloadKey((k) => k + 1);
-  };
-
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6">
-
       {/* Live wallet: balance, the code customers pay to, and the wallet's details */}
-      {overview && connected && <WalletDetails overview={overview} onRefresh={refresh} refreshing={loading} />}
+      {overview && connected && <WalletDetails overview={overview} />}
 
       {overview && !connected && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5" aria-label="Connection">
@@ -161,7 +153,7 @@ export default function MvendWalletPage() {
           ))}
         </div>
         {tab === STATEMENT ? (
-          <MvendStatement reloadKey={reloadKey} />
+          <MvendStatement reloadKey={0} />
         ) : loading && !rows.length ? (
           <div className="flex items-center justify-center gap-2 p-10 text-[#4A6358]">
             <Loader2 className="h-5 w-5 animate-spin" /> Loading…
