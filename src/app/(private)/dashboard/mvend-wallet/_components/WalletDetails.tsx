@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { Check, Copy, QrCode, RefreshCw } from "lucide-react";
+import { Check, Copy, QrCode } from "lucide-react";
 import { toast } from "sonner";
 import type { MvendOverview } from "@/app/services/mvendService";
 
@@ -18,7 +18,7 @@ const phone = (msisdn?: string | null) => {
  * The wallet once it's live: the balance (with Refresh) and the merchant code
  * customers pay to, in the green card; the wallet's details next to it.
  */
-export default function WalletDetails({ overview, onRefresh, refreshing }: { overview: MvendOverview; onRefresh: () => void; refreshing: boolean }) {
+export default function WalletDetails({ overview }: { overview: MvendOverview }) {
   const [copied, setCopied] = useState(false);
   const m = overview.merchant ?? {};
   const code = m.merchantCode != null && String(m.merchantCode) !== "" ? String(m.merchantCode) : null;
@@ -68,15 +68,6 @@ export default function WalletDetails({ overview, onRefresh, refreshing }: { ove
             <span className="text-[28px] font-bold leading-none text-[#7CF2A6]">
               {overview.balance ? rwf(overview.balance.available) : "—"}
             </span>
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={refreshing}
-              className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[12px] font-semibold hover:bg-white/20 disabled:opacity-60"
-              aria-label="Refresh the balance"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} /> Refresh
-            </button>
           </div>
         </div>
         {overview.balanceError && <p className="m-0 text-[12px] text-[#FFB4A8]">{overview.balanceError}</p>}
