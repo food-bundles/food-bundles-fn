@@ -89,35 +89,6 @@ export default function MvendWalletPage() {
 
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6">
-      {/* Live wallet: the balance and Refresh are in the green card below, no header card */}
-      {!(overview && connected) && (
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[#DCE6DF] bg-white p-5 sm:p-7">
-        <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E3F3E8] text-[#007A35]">
-            <Wallet className="h-5 w-5" />
-          </span>
-          <div>
-            <h2 className="m-0 text-[22px] font-bold text-[#0B2E1F]">MVend wallet</h2>
-            <p className="m-0 mt-1 text-[14px] text-[#4A6358]">
-              Food Bundles&apos; merchant wallet: it receives what people pay into it, and pays farmers from it.
-              {overview?.wallet.walletId && ` Wallet ${overview.wallet.walletId}`}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-col items-end gap-2">
-          <span className="text-[12px] font-semibold uppercase tracking-wide text-[#4A6358]">Available</span>
-          <span className="text-[28px] font-bold leading-none text-[#007A35]">
-            {overview?.balance ? rwf(overview.balance.available) : "—"}
-          </span>
-          {overview?.balanceError && <span className="max-w-[280px] text-right text-[12px] text-red-600">{overview.balanceError}</span>}
-          <div className="mt-1 flex gap-2">
-            <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>
-              <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
-            </Button>
-          </div>
-        </div>
-      </section>
-      )}
 
       {/* Live wallet: balance, the code customers pay to, and the wallet's details */}
       {overview && connected && <WalletDetails overview={overview} onRefresh={refresh} refreshing={loading} />}
