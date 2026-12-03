@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { Check, Copy, QrCode } from "lucide-react";
+import { Check, Copy, QrCode, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import type { MvendOverview } from "@/app/services/mvendService";
 
@@ -15,10 +15,10 @@ const phone = (msisdn?: string | null) => {
 };
 
 /**
- * The wallet once it's live: the merchant code customers pay to (with how),
- * and the wallet's details: who it belongs to, its numbers and status.
+ * The wallet once it's live: the balance (with Refresh) and the merchant code
+ * customers pay to, in the green card; the wallet's details next to it.
  */
-export default function WalletDetails({ overview }: { overview: MvendOverview }) {
+export default function WalletDetails({ overview, onRefresh, refreshing }: { overview: MvendOverview; onRefresh: () => void; refreshing: boolean }) {
   const [copied, setCopied] = useState(false);
   const m = overview.merchant ?? {};
   const code = m.merchantCode != null && String(m.merchantCode) !== "" ? String(m.merchantCode) : null;
@@ -59,9 +59,27 @@ export default function WalletDetails({ overview }: { overview: MvendOverview })
   return (
     <section className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" aria-label="Wallet details">
       <div className="flex flex-col gap-3 rounded-2xl bg-[#0B2E1F] p-5 text-white sm:p-7">
-        <span className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[1.4px] text-[#7CF2A6]">
-          <QrCode className="h-4 w-4" /> Receive payments
-        </span>
+        <div className="flex items-start justify-between gap-3">
+          <span className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[1.4px] text-[#7CF2A6]">
+            <QrCode className="h-4 w-4" /> Receive payments
+          </span>
+          <div className="flex flex-col items-end gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-[1.2px] text-[#C9DCD0]">Available</span>
+            <span className="text-[28px] font-bold leading-none text-[#7CF2A6]">
+              {overview.balance ? rwf(overview.balance.available) : "—"}
+            </span>
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={refreshing}
+              className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[12px] font-semibold hover:bg-white/20 disabled:opacity-60"
+              aria-label="Refresh the balance"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} /> Refresh
+            </button>
+          </div>
+        </div>
+        {overview.balanceError && <p className="m-0 text-[12px] text-[#FFB4A8]">{overview.balanceError}</p>}
         {code ? (
           <>
             <span className="text-[13px] text-[#C9DCD0]">Merchant code</span>
