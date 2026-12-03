@@ -82,8 +82,15 @@ export default function MvendWalletPage() {
   const walletReady = !!overview?.status.steps.find((s) => s.key === "wallet")?.ok;
   const pinSet = !!overview?.status.steps.find((s) => s.key === "pin")?.ok;
 
+  const refresh = () => {
+    load();
+    setReloadKey((k) => k + 1);
+  };
+
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6">
+      {/* Live wallet: the balance and Refresh are in the green card below, no header card */}
+      {!(overview && connected) && (
       <section className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[#DCE6DF] bg-white p-5 sm:p-7">
         <div className="flex items-start gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E3F3E8] text-[#007A35]">
@@ -104,23 +111,16 @@ export default function MvendWalletPage() {
           </span>
           {overview?.balanceError && <span className="max-w-[280px] text-right text-[12px] text-red-600">{overview.balanceError}</span>}
           <div className="mt-1 flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                load();
-                setReloadKey((k) => k + 1);
-              }}
-              disabled={loading}
-            >
+            <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>
               <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
             </Button>
           </div>
         </div>
       </section>
+      )}
 
-      {/* Live wallet: the code customers pay to, and the wallet's details */}
-      {overview && connected && <WalletDetails overview={overview} />}
+      {/* Live wallet: balance, the code customers pay to, and the wallet's details */}
+      {overview && connected && <WalletDetails overview={overview} onRefresh={refresh} refreshing={loading} />}
 
       {overview && !connected && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5" aria-label="Connection">
