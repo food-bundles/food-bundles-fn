@@ -8,10 +8,10 @@
 
 ## 🔄 RESUME POINT (Last Updated: 2026-11-30)
 
-**Current Phase:** Phase 4E - Interaction Cards  
-**Last Completed:** Committed Phase 4D (core UI with placeholders for ClarificationCard, ConfirmActionCard, LoginPrompt)  
-**Next Step:** Implement ClarificationCard, ConfirmActionCard, LoginPrompt with full logic  
-**Context:** 8 commits on branch, not yet pushed. Push first, then continue implementation.
+**Current Phase:** Phase 4F - Mount and Integration  
+**Last Completed:** Committed Phase 4E (ClarificationCard, ConfirmActionCard, LoginPrompt with full logic)  
+**Next Step:** Mount ChatbotProvider in layout, wire existing Chatbot.tsx mount point, begin migrating window.chatbase() call sites  
+**Context:** UI components complete. Now integrate into app structure and replace Chatbase.
 
 ---
 
