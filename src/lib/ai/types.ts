@@ -1,0 +1,277 @@
+/**
+ * AI Agent Types - Mirrored from backend
+ *
+ * These types match the ACTUAL backend implementation in:
+ * - food-bundles-backend/src/modules/ai/agent/types.ts
+ * - food-bundles-backend/src/modules/ai/agent/service.ts
+ * - food-bundles-backend/src/modules/ai/routes/agent.routes.ts
+ *
+ * Verified: 2026-11-30 against feature/ai-integration-ux branch
+ */
+
+// ============================================================================
+// Tool Definitions
+// ============================================================================
+
+export type ToolId =
+  | "products.search"
+  | "cart.get"
+  | "cart.add_item"
+  | "cart.update_quantity"
+  | "cart.remove_item"
+  | "orders.list_recent"
+  | "orders.get_status"
+  | "account.prefill_registration";
+
+export type UserRole =
+  | "GUEST"
+  | "RESTAURANT"
+  | "HOTEL"
+  | "AFFILIATOR"
+  | "ADMIN"
+  | "FARMER"
+  | "TRADER";
+
+// ============================================================================
+// Request Types (what frontend sends)
+// ============================================================================
+
+export interface AgentRequest {
+  message: string;
+  conversationId?: string;
+  context?: {
+    recentOrders?: any[];
+    cartItems?: any[];
+  };
+}
+
+export interface ConfirmActionRequest {
+  idempotencyKey: string;
+}
+
+export interface CancelActionRequest {
+  reason?: string;
+}
+
+// ============================================================================
+// Response Types (what backend returns)
+// ============================================================================
+
+export type AgentResponseType =
+  | "proposal"
+  | "clarification"
+  | "action_required"
+  | "handoff"
+  | "error";
+
+/**
+ * Base response from /api/ai/agent endpoint
+ */
+export type AgentResponse =
+  | ProposalResponse
+  | ClarificationResponse
+  | ActionRequiredResponse
+  | HandoffResponse
+  | ErrorResponse;
+
+/**
+ * Proposal response - action requires confirmation
+ */
+export interface ProposalResponse {
+  type: "proposal";
+  message: string;
+  proposal: {
+    proposalId: string;
+    toolId: ToolId;
+    summary: string;
+    params: Record<string, any>;
+    expiresAt: string; // ISO 8601 datetime
+  };
+}
+
+/**
+ * Clarification response - need more info from user
+ */
+export interface ClarificationResponse {
+  type: "clarification";
+  message: string;
+  conversationId: string;
+  clarification?: {
+    questionId?: string;
+    question: string;
+    fieldName?: string;
+    options?: string[];
+  };
+}
+
+/**
+ * Action required response - typically login_required
+ */
+export interface ActionRequiredResponse {
+  type: "action_required";
+  action: {
+    type: "login_required";
+    message: string;
+    resumeToken: string;
+  };
+}
+
+/**
+ * Handoff response - max clarifications reached
+ */
+export interface HandoffResponse {
+  type: "handoff";
+  message: string;
+  conversationId: string;
+}
+
+/**
+ * Error response
+ */
+export interface ErrorResponse {
+  type: "error";
+  error: {
+    code: string;
+    message: string;
+  };
+}
+
+// ============================================================================
+// Confirm/Cancel Response Types
+// ============================================================================
+
+export interface ConfirmSuccessResponse {
+  success: true;
+  data: {
+    resultId?: string;
+    summary?: string;
+    details?: any;
+  };
+}
+
+export interface ConfirmErrorResponse {
+  success: false;
+  error: {
+    code: string;
+    message: string;
+  };
+}
+
+export type ConfirmActionResponse =
+  | ConfirmSuccessResponse
+  | ConfirmErrorResponse;
+
+export interface CancelActionResponse {
+  success: true;
+  message: string;
+}
+
+export interface CancelConversationResponse {
+  success: true;
+  message: string;
+}
+
+// ============================================================================
+// Message Types (UI-specific, not sent to backend)
+// ============================================================================
+
+export type MessageRole = "user" | "assistant" | "system";
+
+export interface ChatMessage {
+  id: string;
+  role: MessageRole;
+  content: string;
+  timestamp: Date;
+
+  // Optional: enriched data for rendering
+  proposal?: ProposalResponse["proposal"];
+  clarification?: ClarificationResponse["clarification"] & {
+    conversationId: string;
+  };
+  loginRequired?: {
+    resumeToken: string;
+  };
+  handoff?: {
+    conversationId: string;
+  };
+  error?: {
+    code: string;
+    message: string;
+    retryable: boolean;
+  };
+}
+
+// ============================================================================
+// State Types (UI state machine)
+// ============================================================================
+
+export type ChatStatus =
+  | "idle"
+  | "sending"
+  | "clarifying"
+  | "answering"
+  | "awaitingConfirm"
+  | "confirming"
+  | "executing"
+  | "handoff"
+  | "error";
+
+export interface ChatState {
+  status: ChatStatus;
+  conversationId: string | null;
+  messages: ChatMessage[];
+
+  currentClarification: {
+    conversationId: string;
+    question: string;
+    fieldName?: string;
+    options?: string[];
+  } | null;
+
+  currentProposal: {
+    proposalId: string;
+    toolId: ToolId;
+    summary: string;
+    params: Record<string, any>;
+    expiresAt: Date;
+  } | null;
+
+  error: {
+    code: string;
+    message: string;
+    retryable: boolean;
+  } | null;
+
+  loginRequired: {
+    resumeToken: string;
+    message: string;
+  } | null;
+}
+
+// ============================================================================
+// Error Types
+// ============================================================================
+
+export class AgentApiError extends Error {
+  constructor(
+    public code: string,
+    message: string,
+    public status?: number,
+    public retryable: boolean = false,
+  ) {
+    super(message);
+    this.name = "AgentApiError";
+  }
+}
+
+// ============================================================================
+// HTTP Error Response (non-200)
+// ============================================================================
+
+export interface HttpErrorResponse {
+  error?: {
+    code: string;
+    message: string;
+  };
+  message?: string; // Fallback if error object missing
+}

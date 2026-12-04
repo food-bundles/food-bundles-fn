@@ -43,3 +43,7 @@ next-env.d.ts
 trush
 seed.ts
 tmp
+
+# Kiro/Claude assistant files
+.claude/
+CLAUDE.md
