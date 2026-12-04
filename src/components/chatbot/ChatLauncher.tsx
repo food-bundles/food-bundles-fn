@@ -1,22 +1,34 @@
 /**
  * ChatLauncher
- * 
+ *
  * Floating action button to open chatbot.
  * Bottom-right on desktop, bottom-center on mobile.
+ *
+ * Role Gating: Shows for GUEST, RESTAURANT, HOTEL, AFFILIATOR only.
  */
 
-'use client';
+"use client";
 
-import React from 'react';
-import { useChatbot } from './ChatbotProvider';
-import { MessageCircle } from 'lucide-react';
+import React from "react";
+import { useChatbot } from "./ChatbotProvider";
+import { useAuth } from "@/app/contexts/auth-context";
+import { MessageCircle } from "lucide-react";
+
+// Allowed roles per backend TOOL_REGISTRY
+const ALLOWED_ROLES = ["RESTAURANT", "HOTEL", "AFFILIATOR"];
 
 export function ChatLauncher() {
   const { isOpen, isEnabled, open } = useChatbot();
+  const { user, isAuthenticated } = useAuth();
 
   // Don't render if disabled or already open
   if (!isEnabled || isOpen) {
     return null;
+  }
+
+  // Role gating: show for guests and allowed roles only
+  if (isAuthenticated && user && !ALLOWED_ROLES.includes(user.role)) {
+    return null; // Hide for FARMER, TRADER, ADMIN, etc.
   }
 
   return (
