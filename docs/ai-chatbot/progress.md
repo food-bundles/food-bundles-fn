@@ -8,10 +8,10 @@
 
 ## 🔄 RESUME POINT (Last Updated: 2026-11-30)
 
-**Current Phase:** Phase 4C - ChatbotProvider + Context  
-**Last Completed:** Committed Phase 4B (useAgentChat state machine hook)  
-**Next Step:** Create `src/components/chatbot/ChatbotProvider.tsx` context with open/close/send actions and `useChatbot()` hook  
-**Context:** State machine handles all conversation logic. Provider wraps it and exposes simple API for components.
+**Current Phase:** Phase 4D - Core UI Components  
+**Last Completed:** Committed Phase 4C (ChatbotProvider context)  
+**Next Step:** Create core UI: ChatLauncher (FAB), ChatWindow (modal), MessageList, MessageBubble, Composer  
+**Context:** Provider is ready. Now build the visual components. Keep them small (<250 lines each), use Tailwind + Radix where needed.
 
 ---
 
