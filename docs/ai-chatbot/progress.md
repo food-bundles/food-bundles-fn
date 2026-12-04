@@ -8,10 +8,10 @@
 
 ## 🔄 RESUME POINT (Last Updated: 2026-11-30)
 
-**Current Phase:** Phase 4B - State Machine Hook  
-**Last Completed:** Committed Phase 4A (types, client, errors, storage) matching actual backend contract  
-**Next Step:** Create `src/lib/ai/useAgentChat.ts` state machine hook with abort controller and in-flight guard  
-**Context:** Backend uses `{ type: 'proposal' | 'clarification' | 'action_required' | 'handoff' | 'error', ... }` responses. Endpoints are `/api/ai/agent` with 10 req/min rate limit.
+**Current Phase:** Phase 4C - ChatbotProvider + Context  
+**Last Completed:** Committed Phase 4B (useAgentChat state machine hook)  
+**Next Step:** Create `src/components/chatbot/ChatbotProvider.tsx` context with open/close/send actions and `useChatbot()` hook  
+**Context:** State machine handles all conversation logic. Provider wraps it and exposes simple API for components.
 
 ---
 

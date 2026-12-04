@@ -1,0 +1,212 @@
+/**
+ * ChatbotProvider
+ * 
+ * Context provider for AI agent chatbot.
+ * Wraps useAgentChat hook and exposes simple API for components.
+ */
+
+'use client';
+
+import React, { createContext, useContext, useState, useCallback } from 'react';
+import { useAgentChat, UseAgentChatOptions } from '@/lib/ai/useAgentChat';
+import { ChatMessage, ChatStatus } from '@/lib/ai/types';
+import { useAuth } from '@/app/contexts/auth-context';
+import { useCart } from '@/app/contexts/cart-context';
+import { isNativeChatEnabled } from '@/lib/ai/storage';
+import { useRouter } from 'next/navigation';
+import { saveResumeToken } from '@/lib/ai/storage';
+
+interface ChatbotContextType {
+  // State
+  isOpen: boolean;
+  status: ChatStatus;
+  messages: ChatMessage[];
+  conversationId: string | null;
+  currentClarification: ReturnType<typeof useAgentChat>['currentClarification'];
+  currentProposal: ReturnType<typeof useAgentChat>['currentProposal'];
+  error: ReturnType<typeof useAgentChat>['error'];
+  loginRequired: ReturnType<typeof useAgentChat>['loginRequired'];
+  isProcessing: boolean;
+  isEnabled: boolean;
+
+  // Actions
+  open: (options?: { prefill?: string }) => void;
+  close: () => void;
+  sendMessage: (message: string) => Promise<void>;
+  confirmProposal: (idempotencyKey?: string) => Promise<{ success: boolean; error?: string; data?: any }>;
+  cancelProposal: (reason?: string) => Promise<void>;
+  cancelClarification: () => Promise<void>;
+  reset: () => void;
+  setDraft: (message: string) => void;
+  loadDraft: () => string | null;
+}
+
+const ChatbotContext = createContext<ChatbotContextType | undefined>(undefined);
+
+interface ChatbotProviderProps {
+  children: React.ReactNode;
+}
+
+export function ChatbotProvider({ children }: ChatbotProviderProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const router = useRouter();
+  const { isAuthenticated, user } = useAuth();
+  const { refreshCart } = useCart();
+
+  // Check if native chat is enabled
+  const isEnabled = isNativeChatEnabled();
+
+  // Options for useAgentChat
+  const options: UseAgentChatOptions = {
+    onProposalCreated: useCallback((proposalId: string) => {
+      console.log('[Chatbot] Proposal created:', proposalId);
+    }, []),
+
+    onLoginRequired: useCallback((resumeToken: string) => {
+      // Save resume token for post-login restoration
+      saveResumeToken(resumeToken);
+      
+      // Note: Don't auto-redirect here - show LoginPrompt component
+      // The component will handle the redirect when user clicks button
+    }, []),
+
+    onHandoff: useCallback(() => {
+      console.log('[Chatbot] Handoff to native app');
+    }, []),
+
+    onError: useCallback((error: Error) => {
+      console.error('[Chatbot] Error:', error);
+    }, []),
+  };
+
+  const agentChat = useAgentChat(options);
+
+  /**
+   * Open chatbot
+   */
+  const open = useCallback((openOptions?: { prefill?: string }) => {
+    if (!isEnabled) {
+      console.warn('[Chatbot] Native chat disabled');
+      return;
+    }
+
+    setIsOpen(true);
+
+    // Auto-send prefilled message if provided
+    if (openOptions?.prefill) {
+      // Small delay to let UI render
+      setTimeout(() => {
+        agentChat.sendMessage(openOptions.prefill!);
+      }, 100);
+    }
+  }, [isEnabled, agentChat]);
+
+  /**
+   * Close chatbot
+   */
+  const close = useCallback(() => {
+    setIsOpen(false);
+  }, []);
+
+  /**
+   * Send message (wraps agentChat with cart refresh)
+   */
+  const sendMessage = useCallback(async (message: string) => {
+    await agentChat.sendMessage(message);
+  }, [agentChat]);
+
+  /**
+   * Confirm proposal (wraps agentChat with cart refresh)
+   */
+  const confirmProposal = useCallback(async (idempotencyKey?: string) => {
+    const result = await agentChat.confirmProposal(idempotencyKey);
+
+    // Refresh cart if action succeeded and tool affects cart
+    if (result.success && agentChat.currentProposal) {
+      const cartTools = ['cart.add_item', 'cart.update_quantity', 'cart.remove_item'];
+      if (cartTools.includes(agentChat.currentProposal.toolId)) {
+        // Refresh cart to show updated items
+        await refreshCart(true); // silent refresh
+      }
+    }
+
+    return result;
+  }, [agentChat, refreshCart]);
+
+  /**
+   * Cancel proposal
+   */
+  const cancelProposal = useCallback(async (reason?: string) => {
+    await agentChat.cancelProposal(reason);
+  }, [agentChat]);
+
+  /**
+   * Cancel clarification
+   */
+  const cancelClarification = useCallback(async () => {
+    await agentChat.cancelClarification();
+  }, [agentChat]);
+
+  /**
+   * Reset conversation
+   */
+  const reset = useCallback(() => {
+    agentChat.reset();
+  }, [agentChat]);
+
+  /**
+   * Save draft
+   */
+  const setDraft = useCallback((message: string) => {
+    agentChat.setDraft(message);
+  }, [agentChat]);
+
+  /**
+   * Load draft
+   */
+  const loadDraft = useCallback(() => {
+    return agentChat.loadDraft();
+  }, [agentChat]);
+
+  const value: ChatbotContextType = {
+    // State
+    isOpen,
+    status: agentChat.status,
+    messages: agentChat.messages,
+    conversationId: agentChat.conversationId,
+    currentClarification: agentChat.currentClarification,
+    currentProposal: agentChat.currentProposal,
+    error: agentChat.error,
+    loginRequired: agentChat.loginRequired,
+    isProcessing: agentChat.isProcessing,
+    isEnabled,
+
+    // Actions
+    open,
+    close,
+    sendMessage,
+    confirmProposal,
+    cancelProposal,
+    cancelClarification,
+    reset,
+    setDraft,
+    loadDraft,
+  };
+
+  return (
+    <ChatbotContext.Provider value={value}>
+      {children}
+    </ChatbotContext.Provider>
+  );
+}
+
+/**
+ * Hook to access chatbot context
+ */
+export function useChatbot() {
+  const context = useContext(ChatbotContext);
+  if (context === undefined) {
+    throw new Error('useChatbot must be used within a ChatbotProvider');
+  }
+  return context;
+}
