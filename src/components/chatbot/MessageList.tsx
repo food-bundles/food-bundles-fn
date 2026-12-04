@@ -112,6 +112,23 @@ export function MessageList() {
         />
       )}
 
+      {/* Error banner */}
+      {error && status === "error" && (
+        <ErrorBanner
+          error={error}
+          onRetry={() => {
+            // Retry with last user message
+            const lastUserMessage = messages
+              .filter((m) => m.role === "user")
+              .pop();
+            if (lastUserMessage) {
+              sendMessage(lastUserMessage.content);
+            }
+          }}
+          onDismiss={() => reset()}
+        />
+      )}
+
       {/* Loading indicator */}
       {isLoading && (
         <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
