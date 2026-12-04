@@ -1,22 +1,32 @@
 /**
  * MessageList
- * 
+ *
  * Scrollable container for chat messages.
  * Auto-scrolls to bottom on new messages.
  */
 
-'use client';
+"use client";
 
-import React, { useEffect, useRef } from 'react';
-import { useChatbot } from './ChatbotProvider';
-import { MessageBubble } from './MessageBubble';
-import { ClarificationCard } from './ClarificationCard';
-import { ConfirmActionCard } from './ConfirmActionCard';
-import { LoginPrompt } from './LoginPrompt';
-import { Loader2 } from 'lucide-react';
+import React, { useEffect, useRef } from "react";
+import { useChatbot } from "./ChatbotProvider";
+import { MessageBubble } from "./MessageBubble";
+import { ClarificationCard } from "./ClarificationCard";
+import { ConfirmActionCard } from "./ConfirmActionCard";
+import { LoginPrompt } from "./LoginPrompt";
+import { ErrorBanner } from "./ErrorBanner";
+import { Loader2 } from "lucide-react";
 
 export function MessageList() {
-  const { messages, status, currentClarification, currentProposal, loginRequired } = useChatbot();
+  const {
+    messages,
+    status,
+    currentClarification,
+    currentProposal,
+    loginRequired,
+    error,
+    sendMessage,
+    reset,
+  } = useChatbot();
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastMessageCountRef = useRef(messages.length);
 
@@ -25,7 +35,7 @@ export function MessageList() {
     if (messages.length > lastMessageCountRef.current) {
       scrollRef.current?.scrollTo({
         top: scrollRef.current.scrollHeight,
-        behavior: 'smooth',
+        behavior: "smooth",
       });
     }
     lastMessageCountRef.current = messages.length;
@@ -39,7 +49,11 @@ export function MessageList() {
   }, []);
 
   const isEmpty = messages.length === 0;
-  const isLoading = status === 'sending' || status === 'answering' || status === 'confirming' || status === 'executing';
+  const isLoading =
+    status === "sending" ||
+    status === "answering" ||
+    status === "confirming" ||
+    status === "executing";
 
   return (
     <div
@@ -81,18 +95,18 @@ export function MessageList() {
       ))}
 
       {/* Active clarification */}
-      {currentClarification && status === 'clarifying' && (
+      {currentClarification && status === "clarifying" && (
         <ClarificationCard clarification={currentClarification} />
       )}
 
       {/* Active proposal */}
-      {currentProposal && status === 'awaitingConfirm' && (
+      {currentProposal && status === "awaitingConfirm" && (
         <ConfirmActionCard proposal={currentProposal} />
       )}
 
       {/* Login required */}
       {loginRequired && (
-        <LoginPrompt 
+        <LoginPrompt
           message={loginRequired.message}
           resumeToken={loginRequired.resumeToken}
         />
@@ -103,10 +117,10 @@ export function MessageList() {
         <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
           <Loader2 className="w-4 h-4 animate-spin" />
           <span className="text-sm">
-            {status === 'sending' && 'Thinking...'}
-            {status === 'answering' && 'Processing answer...'}
-            {status === 'confirming' && 'Confirming...'}
-            {status === 'executing' && 'Executing action...'}
+            {status === "sending" && "Thinking..."}
+            {status === "answering" && "Processing answer..."}
+            {status === "confirming" && "Confirming..."}
+            {status === "executing" && "Executing action..."}
           </span>
         </div>
       )}
