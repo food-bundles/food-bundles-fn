@@ -8,10 +8,10 @@
 
 ## 🔄 RESUME POINT (Last Updated: 2026-11-30)
 
-**Current Phase:** Phase 4A - Core Infrastructure  
-**Last Completed:** Created 3 partial files in `src/lib/ai/` (types, errors, storage) but NOT COMMITTED  
-**Next Step:** Rewrite `src/lib/ai/types.ts` to match actual backend response shapes from `agent/service.ts`, then commit Phase 4A infrastructure  
-**Context:** Backend responses use `type` field (not `status`) with shapes: `{ type: 'proposal' | 'clarification' | 'action_required' | 'handoff' | 'error', ... }`. Phase 2 doc was inaccurate and needs rewrite.
+**Current Phase:** Phase 4B - State Machine Hook  
+**Last Completed:** Committed Phase 4A (types, client, errors, storage) matching actual backend contract  
+**Next Step:** Create `src/lib/ai/useAgentChat.ts` state machine hook with abort controller and in-flight guard  
+**Context:** Backend uses `{ type: 'proposal' | 'clarification' | 'action_required' | 'handoff' | 'error', ... }` responses. Endpoints are `/api/ai/agent` with 10 req/min rate limit.
 
 ---
 
