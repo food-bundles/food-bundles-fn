@@ -83,7 +83,7 @@ export function MyIdentityCard() {
             Identity (National ID)
           </CardTitle>
           <CardDescription>
-            Food Bundles pays you only after your identity is verified, and only to the MoMo number you give here.
+            Food Bundles pays you only after your identity is verified, and only to the phone number on your account.
           </CardDescription>
         </div>
         {status && <Badge className={status.className}>{status.label}</Badge>}
@@ -97,7 +97,7 @@ export function MyIdentityCard() {
               <b>
                 {kyc.firstName} {kyc.lastName}
               </b>{" "}
-              · ID {kyc.nationalId} · MoMo {kyc.phone.replace(/^250/, "0")}
+              · ID {kyc.nationalId} · paid on {kyc.phone.replace(/^250/, "0")}
             </p>
             {kyc.status === "SUBMITTED" && <p className="text-gray-600">MVend is checking it. This can take a little while.</p>}
             {kyc.reason && kyc.status !== "VERIFIED" && <p className="text-red-700">{kyc.reason}</p>}
@@ -136,10 +136,6 @@ export function MyIdentityCard() {
                 <option value="female">Female</option>
                 <option value="male">Male</option>
               </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="kyc-phone">MoMo number you are paid on</Label>
-              <Input id="kyc-phone" name="phone" required inputMode="tel" placeholder="07…" defaultValue={kyc?.phone.replace(/^250/, "0") ?? ""} />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="kyc-email">Email (optional)</Label>

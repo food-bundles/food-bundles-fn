@@ -30,7 +30,7 @@ export interface FarmerSubmission {
   source?: string | null;
   /** Staff member who added it for the farmer */
   createdByName?: string | null;
-  /** The farmer's identity check: payouts need VERIFIED, and go to this number */
+  /** The farmer's identity check: payouts need VERIFIED (they go to the farmer's account phone) */
   farmerKyc?: { status: "SUBMITTED" | "VERIFIED" | "REJECTED" | "FAILED"; phone: string } | null;
   submittedQty: number;
   acceptedQty: number | null;

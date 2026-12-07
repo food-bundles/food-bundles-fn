@@ -41,8 +41,8 @@ const KYC_TEXT: Record<string, string> = {
 
 /**
  * Stage 4: pay the farmer by MoMo, from the MVend wallet, or record cash. Only a
- * farmer with a verified identity can be paid, MoMo goes only to their verified
- * number, and every payout needs the code sent to the payout approvers.
+ * farmer with a verified identity can be paid, MoMo goes only to the phone on
+ * their account (not editable), and every payout needs the code sent to the payout approvers.
  */
 export function PaySubmissionModal({
   submission,
@@ -70,6 +70,8 @@ export function PaySubmissionModal({
 
   const kyc = submission.farmerKyc ?? null;
   const verified = kyc?.status === "VERIFIED";
+  // Always the phone on the farmer's account: shown, never typed or changed here
+  const accountPhone = submission.farmer?.phone ?? null;
   const unit = submission.unit ? ` ${submission.unit}` : "";
 
   const choose = (m: Method) => {
@@ -145,7 +147,7 @@ export function PaySubmissionModal({
             <div className="flex items-start gap-2 rounded-lg border border-green-200 px-3 py-2 text-sm text-green-800">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
-                Identity verified. MoMo payouts go only to <b>{localPhone(kyc!.phone)}</b>.
+                Identity verified.
               </span>
             </div>
           ) : (
@@ -178,6 +180,15 @@ export function PaySubmissionModal({
               </button>
             ))}
           </div>
+
+          {method !== "CASH" && (
+            <div className="space-y-1.5">
+              <Label>Paid to (the farmer&apos;s account phone)</Label>
+              <div className="rounded-md border bg-gray-50 px-3 py-2 font-mono text-sm text-gray-900" aria-readonly="true">
+                {accountPhone ? localPhone(accountPhone) : "No phone on the farmer's account"}
+              </div>
+            </div>
+          )}
 
           {approval && (
             <div className="space-y-1.5">
@@ -213,7 +224,7 @@ export function PaySubmissionModal({
               {method === "CASH" ? "Record cash payment" : `Send ${rwf(submission.totalAmount)}`}
             </Button>
           ) : (
-            <Button onClick={sendCode} disabled={!verified || !!busy} className="bg-green-600 hover:bg-green-700">
+            <Button onClick={sendCode} disabled={!verified || !!busy || (method !== "CASH" && !accountPhone)} className="bg-green-600 hover:bg-green-700">
               {busy === "code" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Send payout code
             </Button>
