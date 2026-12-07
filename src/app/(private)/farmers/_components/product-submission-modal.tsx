@@ -7,7 +7,7 @@ import type React from "react"
 
 import { useState, useEffect, useRef } from "react"
 import dynamic from "next/dynamic"
-import { MapPin, Map as MapIcon, Loader2, Calendar, Check, Sprout, RotateCcw, Search, X } from "lucide-react"
+import { MapPin, Map as MapIcon, Loader2, Calendar, Check, Sprout, RotateCcw, Search, X, Plus } from "lucide-react"
 import "leaflet/dist/leaflet.css"
 import {
   Dialog,
@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/shadcn-io/spinner"
 import { toast } from "sonner"
-import { Category, productSubmissionService } from "@/app/services/productSubmissionService"
+import { Category, productSubmissionService, type SellableCategory } from "@/app/services/productSubmissionService"
 import { locationService } from "@/app/services/locationService"
 import { authService } from "@/app/services/authService"
 import { farmersService } from "@/app/services/farmersService"
@@ -44,6 +44,8 @@ const MapComponent = dynamic(
 )
 
 export interface ProductSubmissionData {
+  /** The stock product chosen (from the farmer's own list) */
+  productId?: string
   productName: string
   category: string
   quantity:number
@@ -145,6 +147,10 @@ export default function ProductSubmissionModal({ isOpen, onClose, onSubmit, rece
   const [productSearch, setProductSearch] = useState("")
   // The unit each product is stocked in: the farmer counts in it too (eggs by the tray, not the kilo)
   const [productUnits, setProductUnits] = useState<Record<string, string>>({})
+  // Product ids of the open category, by name
+  const [productIds, setProductIds] = useState<Record<string, string>>({})
+  // What this farmer may sell: the categories open to them, with all their active products
+  const sellableRef = useRef<SellableCategory[]>([])
   const quantityRef = useRef<HTMLInputElement>(null)
 
   // Load data on mount, then try to prefill location from the farmer's own registered profile
@@ -355,7 +361,9 @@ const loadVillages = async (province: string, district: string, sector: string, 
   const loadCategories = async () => {
     setLoadingCategories(true)
     try {
-      const fetchedCategories = await productSubmissionService.fetchActiveCategories()
+      const sellable = await productSubmissionService.fetchSellable()
+      sellableRef.current = sellable
+      const fetchedCategories = sellable.map(({ id, name, description }) => ({ id, name, description: description ?? undefined }))
       setCategories(fetchedCategories)
 
       if (fetchedCategories.length === 0) {
@@ -385,12 +393,12 @@ const loadVillages = async (province: string, district: string, sector: string, 
         throw new Error("Category not found")
       }
 
-      const [products, units] = await Promise.all([
-        productSubmissionService.getProductsByCategory(category.id),
-        productSubmissionService.getProductUnitsByCategory(category.id),
-      ])
+      const list = sellableRef.current.find((c) => c.id === category.id)?.products ?? []
+      const products = list.map((p) => p.productName)
+      const units = Object.fromEntries(list.map((p) => [p.productName, p.unit]))
       setAvailableProducts(products)
       setProductUnits(units)
+      setProductIds(Object.fromEntries(list.map((p) => [p.productName, p.id])))
       setProductSearch("")
 
       // A new category clears the product, unless "Submit again" chose one
@@ -436,6 +444,28 @@ const loadVillages = async (province: string, district: string, sector: string, 
     pendingProductRef.current = null
     handleInputChange("category", name)
     setFormData((prev) => ({ ...prev, category: name, productName: "" }))
+  }
+
+  /** "Submit again" keeps only products still open to this farmer, shown in today's stock unit */
+  const [openRecent, setOpenRecent] = useState<RecentSubmission[]>([])
+  useEffect(() => {
+    const open = new Map(
+      sellableRef.current.flatMap((c) => c.products.map((p) => [`${c.name}|${p.productName}`.toLowerCase(), p.unit] as const)),
+    )
+    setOpenRecent(
+      recent
+        .filter((r) => open.has(`${r.category}|${r.productName}`.toLowerCase()))
+        .map((r) => ({ ...r, unit: open.get(`${r.category}|${r.productName}`.toLowerCase()) || r.unit })),
+    )
+    // Keyed on the contents: a default [] is a new array on every render
+  }, [JSON.stringify(recent), categories])
+
+  /** Start over with another product: category and product cleared, the rest kept */
+  const startAnotherProduct = () => {
+    pendingProductRef.current = null
+    setErrors({})
+    setProductSearch("")
+    setFormData((prev) => ({ ...prev, category: "", productName: "", quantity: 0, wishedPrice: 0 }))
   }
 
   /** "Submit again": same product, unit and price as last time; only the quantity is left */
@@ -529,6 +559,7 @@ const loadVillages = async (province: string, district: string, sector: string, 
           ? { ...formData, ...registeredLocation }
           : formData),
         deliveryDate,
+        productId: productIds[formData.productName],
       }
       const response = await productSubmissionService.submitProduct(payload)
 
@@ -705,13 +736,13 @@ const loadVillages = async (province: string, district: string, sector: string, 
           <div className="flex-1 overflow-y-auto px-5 sm:px-7">
             <div className="flex flex-col gap-7 py-5">
               {/* Submit again: last products in one tap */}
-              {recent.length > 0 && (
+              {openRecent.length > 0 && (
                 <section className="flex flex-col gap-2.5 rounded-2xl bg-[#F6F9F7] p-4">
                   <p className="m-0 flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-[0.8px] text-[#4A6358]">
                     <RotateCcw className="h-3.5 w-3.5" /> Submit again
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {recent.map((r) => {
+                    {openRecent.map((r) => {
                       const on = formData.productName === r.productName && formData.category === r.category
                       return (
                         <button
@@ -729,6 +760,13 @@ const loadVillages = async (province: string, district: string, sector: string, 
                         </button>
                       )
                     })}
+                    <button
+                      type="button"
+                      onClick={startAnotherProduct}
+                      className="flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-[#00A43A] bg-white px-3.5 py-1.5 text-[14px] font-bold text-[#007A35] transition-colors hover:bg-[#F6F9F7] cursor-pointer"
+                    >
+                      <Plus className="h-4 w-4" /> Another product
+                    </button>
                   </div>
                 </section>
               )}
@@ -768,9 +806,10 @@ const loadVillages = async (province: string, district: string, sector: string, 
                         <button
                           type="button"
                           onClick={() => setFormData((prev) => ({ ...prev, productName: "" }))}
+                          aria-label="Change product"
                           className="text-[14px] font-bold text-[#007A35] underline underline-offset-2 hover:text-[#0B2E1F] cursor-pointer"
                         >
-                          Change
+                          Change product
                         </button>
                       </div>
                     ) : (

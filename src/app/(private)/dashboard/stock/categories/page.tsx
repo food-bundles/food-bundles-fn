@@ -16,6 +16,7 @@ interface CategoryFormData {
   description?: string;
   isActive: boolean;
   showToGuests: boolean;
+  showToFarmers: boolean;
 }
 
 export default function StockCategoriesPage() {

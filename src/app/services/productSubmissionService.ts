@@ -119,8 +119,22 @@ export interface Category {
   description?: string
 }
 
+/** A category the farmer may sell from, with its active products and the unit each is stocked in */
+export interface SellableCategory {
+  id: string
+  name: string
+  description?: string | null
+  products: { id: string; productName: string; unit: string; purchasePrice?: number }[]
+}
+
 // service class
 export const productSubmissionService = {
+  /** Only the categories open to this farmer (category settings), each with all its active products */
+  fetchSellable: async (): Promise<SellableCategory[]> => {
+    const response = await createAxiosClient().get<{ data: SellableCategory[] }>("/farmers/dashboard/sellable-products")
+    return response.data.data ?? []
+  },
+
   getFarmerLocation: async (Id: string): Promise<FarmerProfile | null> => {
     try {
       // Validate ID before making request
@@ -313,12 +327,10 @@ export const productSubmissionService = {
     console.log("[submitProduct] Starting submission with data:", data)
     const axiosClient = createAxiosClient()
 
-    // Get product details to find the product ID
-    console.log("[submitProduct] Looking for product:", data.productName, "in category:", data.category)
-    const existingProduct = await productSubmissionService.getProductDetails(
-      data.productName,
-      data.category
-    )
+    // The product chosen from the farmer's list; otherwise look it up by name
+    const existingProduct = data.productId
+      ? { id: data.productId }
+      : await productSubmissionService.getProductDetails(data.productName, data.category)
     
     console.log("[submitProduct] Found product:", existingProduct)
 
