@@ -18,7 +18,9 @@ const rwf = (n: number) => `${Math.round(n).toLocaleString()} RWF`;
 const apiMessage = (e: unknown, fallback: string) =>
   (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? fallback;
 
-const TYPE_LABEL: Record<MvendTransaction["type"], string> = { TOPUP: "Top-up", PAYOUT: "Farmer payment", COLLECTION: "Order payment" };
+const TYPE_LABEL: Record<MvendTransaction["type"], string> = { TOPUP: "Top-up", PAYOUT: "Farmer payment", COLLECTION: "Received (merchant code)" };
+// The page follows the wallet on its own: no Refresh button, no reload after a payment
+const AUTO_REFRESH_MS = 20_000;
 const STATUS_STYLE: Record<MvendTransaction["status"], string> = {
   SUCCESS: "bg-green-100 text-green-800",
   PROCESSING: "bg-blue-100 text-blue-800",
@@ -49,11 +51,15 @@ export default function MvendWalletPage() {
   const [registerOpen, setRegisterOpen] = useState(false);
   const [againOpen, setAgainOpen] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
+  const [tick, setTick] = useState(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  /** quiet: an automatic refresh (no spinner, no repeated error toasts) */
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     try {
       const onStatement = tab === STATEMENT;
+      // Reading MVend's statement logs payments people made to the merchant code, so "All" shows them too
+      if (tab === "" && page === 1) await mvendService.statement({ page: 1, limit: 20 }).catch(() => null);
       const [o, t] = await Promise.all([
         mvendService.overview(),
         onStatement ? null : mvendService.transactions({ page, limit: 20, type: tab || undefined }),
@@ -64,14 +70,29 @@ export default function MvendWalletPage() {
         setPages(t.pagination.totalPages);
       }
     } catch (e) {
-      toast.error(apiMessage(e, "Couldn't load the MVend wallet"));
+      if (!quiet) toast.error(apiMessage(e, "Couldn't load the MVend wallet"));
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [page, tab]);
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  // Balance, operations and statement stay current while the page is open (and when it comes back into view)
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      void load(true);
+      setTick((t) => t + 1);
+    };
+    const timer = setInterval(refresh, AUTO_REFRESH_MS);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [load]);
 
   const connected = !!overview?.status.connected;
@@ -153,7 +174,7 @@ export default function MvendWalletPage() {
           ))}
         </div>
         {tab === STATEMENT ? (
-          <MvendStatement reloadKey={0} />
+          <MvendStatement reloadKey={tick} />
         ) : loading && !rows.length ? (
           <div className="flex items-center justify-center gap-2 p-10 text-[#4A6358]">
             <Loader2 className="h-5 w-5 animate-spin" /> Loading…
@@ -220,8 +241,8 @@ export default function MvendWalletPage() {
         )}
       </section>
 
-      <RegisterMerchantModal open={registerOpen} onClose={() => setRegisterOpen(false)} onDone={load} />
-      <SetPinDialog open={pinOpen} onClose={() => setPinOpen(false)} onDone={load} />
+      <RegisterMerchantModal open={registerOpen} onClose={() => setRegisterOpen(false)} onDone={() => void load()} />
+      <SetPinDialog open={pinOpen} onClose={() => setPinOpen(false)} onDone={() => void load()} />
       <RegisterAgainDialog
         open={againOpen}
         memberId={overview?.merchant?.memberId ?? overview?.status.steps.find((s) => s.key === "registered")?.detail?.replace(/^Member /, "") ?? ""}

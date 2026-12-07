@@ -39,6 +39,7 @@ const PAGE_MODULES: Array<[string, string]> = [
   ["/dashboard/users/lookup", "user_lookup"],
   ["/dashboard/users/people", "user_lookup"],
   ["/dashboard/users/farmers", "farmers"],
+  ["/dashboard/users/farmer-identity", "farmers"],
   ["/dashboard/users/restaurants", "restaurants"],
   ["/dashboard/users/affiliators", "affiliators"],
   ["/dashboard/users/administration", "admins"],

@@ -153,17 +153,28 @@ export const submissionService = {
   },
 
   /** Stage 4: pay to the given MoMo number, by PayPack (MOMO) or from the MVend wallet (MVEND) */
-  paySubmissionMomo: async (submissionId: string, phoneNumber: string, method: "MOMO" | "MVEND" = "MOMO") => {
+  paySubmissionMomo: async (
+    submissionId: string,
+    method: "MOMO" | "MVEND",
+    approval: { approvalId: string; code: string },
+  ) => {
     const axiosClient = createAxiosClient();
-    const response = await axiosClient.post(`/submissions/${submissionId}/payout`, { phoneNumber, method });
+    const response = await axiosClient.post(`/submissions/${submissionId}/payout`, { method, ...approval });
     return response.data;
   },
 
   /** Stage 4: the farmer was paid in cash */
-  paySubmissionCash: async (submissionId: string) => {
+  paySubmissionCash: async (submissionId: string, approval: { approvalId: string; code: string }) => {
     const axiosClient = createAxiosClient();
-    const response = await axiosClient.post(`/submissions/${submissionId}/pay-cash`);
+    const response = await axiosClient.post(`/submissions/${submissionId}/pay-cash`, approval);
     return response.data;
+  },
+
+  /** Sends the one-time payout code to the approvers (Payout OTP recipients) for this exact payout */
+  requestPayoutCode: async (submissionId: string, method: "MOMO" | "MVEND" | "CASH") => {
+    const axiosClient = createAxiosClient();
+    const response = await axiosClient.post(`/submissions/${submissionId}/payout/request-code`, { method });
+    return response.data as { success: boolean; message: string; data: { approvalId: string; sentTo: string[]; expiresAt: string } };
   },
 
   updateProductQuantity: async (

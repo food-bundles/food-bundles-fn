@@ -210,6 +210,18 @@ export const productSubmissionService = {
   },
 
   // Get products by specific category
+  /** Products of a category with the unit Food Bundles stocks them in (tray, kg, litre…) */
+  getProductUnitsByCategory: async (categoryId: string): Promise<Record<string, string>> => {
+    try {
+      const axiosClient = createAxiosClient()
+      const response = await axiosClient.get<{ data: { products: Product[] } }>(`/category/${categoryId}`)
+      const units: Record<string, string> = {}
+      for (const p of response.data.data.products || []) if (p.unit) units[p.productName] = p.unit
+      return units
+    } catch {
+      return {}
+    }
+  },
   getProductsByCategory: async (categoryId: string): Promise<string[]> => {
   try {
     const axiosClient = createAxiosClient()
