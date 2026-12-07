@@ -28,7 +28,8 @@ export function PayoutPhoneStep({
 }: {
   accountPhone: string | null;
   hasPassword: boolean;
-  onSaved: () => void;
+  /** The number now on the account */
+  onSaved: (phone: string) => void;
 }) {
   const [editing, setEditing] = useState(!accountPhone);
   const [phone, setPhone] = useState("");
@@ -53,13 +54,13 @@ export function PayoutPhoneStep({
   const confirm = async () => {
     setBusy(true);
     try {
-      await farmerDashboardService.confirmPhoneChange(phone.trim(), code.trim());
+      const saved = await farmerDashboardService.confirmPhoneChange(phone.trim(), code.trim());
       showToast("success", "Your phone number is saved. You are paid on it.");
       setEditing(false);
       setCodeSent(false);
       setCode("");
       setPassword("");
-      onSaved();
+      onSaved(saved);
     } catch (error) {
       showToast("error", errorMessage(error, "Wrong code. Try again."));
     } finally {

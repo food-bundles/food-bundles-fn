@@ -97,7 +97,12 @@ export function MyIdentityCard() {
       </CardHeader>
       <CardContent className="space-y-4">
         {kyc !== undefined && account.phone !== undefined && (
-          <PayoutPhoneStep accountPhone={account.phone} hasPassword={account.hasPassword} onSaved={load} />
+          <PayoutPhoneStep
+            accountPhone={account.phone}
+            hasPassword={account.hasPassword}
+            // The saved number counts at once (the account has it now), whatever the next load says
+            onSaved={(phone) => setAccount((a) => ({ ...a, phone }))}
+          />
         )}
         {kyc === undefined ? (
           <Skeleton className="h-16 w-full" />

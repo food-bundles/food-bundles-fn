@@ -133,8 +133,10 @@ export const farmerDashboardService = {
   },
 
   // POST /farmers/dashboard/phone/change-confirm: the number is saved (and verified) once the code is right
-  confirmPhoneChange: async (phone: string, code: string): Promise<void> => {
-    await createAxiosClient().post("/farmers/dashboard/phone/change-confirm", { phone, code });
+  confirmPhoneChange: async (phone: string, code: string): Promise<string> => {
+    const response = await createAxiosClient().post("/farmers/dashboard/phone/change-confirm", { phone, code });
+    // The number as the account now has it
+    return response.data?.data?.phone ?? phone;
   },
 
   // POST /farmers/dashboard/kyc (multipart): names, ID number, MoMo number, ID photos and a selfie
