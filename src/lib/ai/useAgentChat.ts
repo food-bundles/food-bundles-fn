@@ -38,14 +38,6 @@ import { parseDataBlock } from "./validation";
 /**
  * Generate UUID (browser-native)
  */
-function generateId(): string {
-  if (typeof crypto !== "undefined" && crypto.randomUUID) {
-    return crypto.randomUUID();
-  }
-  // Fallback for older browsers
-  return `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
-}
-
 /**
  * Generate UUID (browser-native)
  */
