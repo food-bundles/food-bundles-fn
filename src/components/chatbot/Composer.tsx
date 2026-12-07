@@ -12,14 +12,7 @@ import { useChatbot } from "./ChatbotProvider";
 import { Send, Loader2 } from "lucide-react";
 
 export function Composer() {
-  const {
-    status,
-    sendMessage,
-    loadDraft,
-    setDraft,
-    currentClarification,
-    currentProposal,
-  } = useChatbot();
+  const { status, sendMessage, loadDraft, setDraft } = useChatbot();
   const [message, setMessage] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 

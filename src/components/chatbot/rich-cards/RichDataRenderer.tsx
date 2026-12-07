@@ -9,7 +9,6 @@ import React from "react";
 import type { DataBlock } from "@/lib/ai/types";
 import { ProductGrid } from "./ProductGrid";
 import { CartSummaryCard } from "./CartSummaryCard";
-import { OrderCard } from "./OrderCard";
 import { AlertCircle } from "lucide-react";
 
 interface RichDataRendererProps {

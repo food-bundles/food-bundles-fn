@@ -15,10 +15,8 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { v4 as uuidv4 } from "uuid";
 import {
   ChatState,
-  ChatStatus,
   ChatMessage,
   AgentResponse,
-  MessageResponse,
   ProposalResponse,
   ClarificationResponse,
   ActionRequiredResponse,
@@ -35,7 +33,18 @@ import {
   getDraftMessage,
   clearDraftMessage,
 } from "./storage";
-import { parseDataBlock, migrateLegacyContent } from "./validation";
+import { parseDataBlock } from "./validation";
+
+/**
+ * Generate UUID (browser-native)
+ */
+function generateId(): string {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  // Fallback for older browsers
+  return `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
+}
 
 /**
  * Generate UUID (browser-native)
@@ -108,7 +117,7 @@ export function useAgentChat(options: UseAgentChatOptions = {}) {
           const messageText = response.message || "";
 
           // Phase 1: Store data separately, NEVER embed in content
-          let dataBlock = response.data
+          const dataBlock = response.data
             ? parseDataBlock(response.data)
             : undefined;
 
