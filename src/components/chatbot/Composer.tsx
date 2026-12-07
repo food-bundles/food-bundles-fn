@@ -1,19 +1,26 @@
 /**
  * Composer
- * 
+ *
  * Message input field with send button.
  * Disabled during clarification/confirmation flows.
  */
 
-'use client';
+"use client";
 
-import React, { useState, useEffect, useRef } from 'react';
-import { useChatbot } from './ChatbotProvider';
-import { Send, Loader2 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from "react";
+import { useChatbot } from "./ChatbotProvider";
+import { Send, Loader2 } from "lucide-react";
 
 export function Composer() {
-  const { status, sendMessage, loadDraft, setDraft, currentClarification, currentProposal } = useChatbot();
-  const [message, setMessage] = useState('');
+  const {
+    status,
+    sendMessage,
+    loadDraft,
+    setDraft,
+    currentClarification,
+    currentProposal,
+  } = useChatbot();
+  const [message, setMessage] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Load draft on mount
@@ -31,7 +38,7 @@ export function Composer() {
 
   // Auto-focus on mount
   useEffect(() => {
-    if (textareaRef.current && status === 'idle') {
+    if (textareaRef.current && status === "idle") {
       textareaRef.current.focus();
     }
   }, [status]);
@@ -39,7 +46,7 @@ export function Composer() {
   // Auto-resize textarea
   useEffect(() => {
     if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = "auto";
       textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
     }
   }, [message]);
@@ -52,33 +59,39 @@ export function Composer() {
     }
 
     const messageToSend = message.trim();
-    setMessage('');
+    setMessage("");
 
     await sendMessage(messageToSend);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     // Enter to send, Shift+Enter for newline
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSubmit(e);
     }
   };
 
-  // Disable during active flows or when processing
-  const isDisabled = 
-    status === 'sending' ||
-    status === 'answering' ||
-    status === 'confirming' ||
-    status === 'executing' ||
-    status === 'clarifying' ||
-    status === 'awaitingConfirm' ||
-    !!currentClarification ||
-    !!currentProposal;
+  // Phase 1: Fixed input disabling - remove dead "answering" status
+  // Disable ONLY during active network requests
+  const isDisabled =
+    status === "sending" || status === "confirming" || status === "executing";
 
-  const isLoading = 
-    status === 'sending' ||
-    status === 'answering';
+  // Phase 1: Dynamic placeholder text for better UX
+  const placeholderText =
+    status === "sending"
+      ? "Sending your message..."
+      : status === "confirming"
+        ? "Confirming action..."
+        : status === "executing"
+          ? "Executing..."
+          : status === "clarifying"
+            ? "Answer the question above..."
+            : status === "awaitingConfirm"
+              ? "Type a new message or confirm/cancel above..."
+              : "Type your message...";
+
+  const isLoading = status === "sending" || status === "confirming";
 
   return (
     <form onSubmit={handleSubmit} className="p-4">
@@ -89,11 +102,7 @@ export function Composer() {
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={isDisabled}
-          placeholder={
-            isDisabled
-              ? 'Please respond to the question above...'
-              : 'Type your message...'
-          }
+          placeholder={placeholderText}
           rows={1}
           className="flex-1 px-4 py-2 
                      bg-gray-100 dark:bg-gray-800

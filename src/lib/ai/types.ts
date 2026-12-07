@@ -68,11 +68,22 @@ export type AgentResponseType =
  * Base response from /api/ai/agent endpoint
  */
 export type AgentResponse =
+  | MessageResponse
   | ProposalResponse
   | ClarificationResponse
   | ActionRequiredResponse
   | HandoffResponse
   | ErrorResponse;
+
+/**
+ * Message response - read-only operations with optional structured data
+ */
+export interface MessageResponse {
+  type: "message";
+  message: string;
+  conversationId?: string;
+  data?: any; // Structured data for rich card rendering (products, cart, orders)
+}
 
 /**
  * Proposal response - action requires confirmation
@@ -177,11 +188,71 @@ export interface CancelConversationResponse {
 
 export type MessageRole = "user" | "assistant" | "system";
 
+// ============================================================================
+// Structured Data Blocks (Phase 1: Separate content from data)
+// ============================================================================
+
+export type DataBlock = ProductsBlock | CartBlock | OrdersBlock | ErrorBlock;
+
+export interface ProductsBlock {
+  type: "products";
+  products: Array<{
+    id: string;
+    productName: string;
+    unitPrice?: number; // Optional - backend inconsistency
+    currency: string;
+    unit: string;
+    inStock: boolean;
+    productImage?: string;
+    discountPercentage: number;
+  }>;
+  total?: number;
+}
+
+export interface CartBlock {
+  type: "cart";
+  cartId?: string;
+  items: Array<{
+    id: string;
+    productId: string;
+    productName: string;
+    quantity: number;
+    unitPrice: number;
+    totalPrice: number;
+    productImage?: string;
+  }>;
+  totalAmount: number;
+  itemCount?: number;
+}
+
+export interface OrdersBlock {
+  type: "orders";
+  orders: Array<{
+    id: string;
+    orderNumber: string;
+    status: string;
+    paymentStatus?: string;
+    totalAmount: number;
+    createdAt: string;
+    estimatedDelivery?: string;
+    itemCount?: number;
+  }>;
+}
+
+export interface ErrorBlock {
+  type: "error";
+  code: string;
+  message: string;
+}
+
 export interface ChatMessage {
   id: string;
   role: MessageRole;
   content: string;
   timestamp: Date;
+
+  // Phase 1: Structured data in separate field (never in content)
+  data?: DataBlock;
 
   // Optional: enriched data for rendering
   proposal?: ProposalResponse["proposal"];

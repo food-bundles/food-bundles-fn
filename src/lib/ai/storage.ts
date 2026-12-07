@@ -160,6 +160,11 @@ export function getRecentConversations(): string[] {
 
 export function isNativeChatEnabled(): boolean {
   try {
+    // Check if we're in a browser environment
+    if (typeof window === "undefined") {
+      return true; // Default to enabled on server
+    }
+
     // Check localStorage override first
     const override = localStorage.getItem(STORAGE_KEYS.NATIVE_CHAT_ENABLED);
     if (override !== null) {
@@ -176,6 +181,10 @@ export function isNativeChatEnabled(): boolean {
 
 export function setNativeChatEnabled(enabled: boolean): void {
   try {
+    if (typeof window === "undefined") {
+      return; // Can't set localStorage on server
+    }
+
     localStorage.setItem(
       STORAGE_KEYS.NATIVE_CHAT_ENABLED,
       enabled ? "true" : "false",

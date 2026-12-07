@@ -12,11 +12,13 @@
  */
 
 import { useState, useCallback, useRef, useEffect } from "react";
+import { v4 as uuidv4 } from "uuid";
 import {
   ChatState,
   ChatStatus,
   ChatMessage,
   AgentResponse,
+  MessageResponse,
   ProposalResponse,
   ClarificationResponse,
   ActionRequiredResponse,
@@ -33,6 +35,7 @@ import {
   getDraftMessage,
   clearDraftMessage,
 } from "./storage";
+import { parseDataBlock, migrateLegacyContent } from "./validation";
 
 /**
  * Generate UUID (browser-native)
@@ -100,6 +103,35 @@ export function useAgentChat(options: UseAgentChatOptions = {}) {
   const handleAgentResponse = useCallback(
     (response: AgentResponse) => {
       switch (response.type) {
+        case "message": {
+          // Read-only operation with optional structured data
+          const messageText = response.message || "";
+
+          // Phase 1: Store data separately, NEVER embed in content
+          let dataBlock = response.data
+            ? parseDataBlock(response.data)
+            : undefined;
+
+          const assistantMessage: ChatMessage = {
+            id: uuidv4(),
+            role: "assistant",
+            content: messageText, // Text ONLY
+            timestamp: new Date(),
+            data: dataBlock, // Structured data in separate field
+          };
+
+          addMessage(assistantMessage);
+
+          setState((prev) => ({
+            ...prev,
+            status: "idle",
+            currentClarification: null,
+            currentProposal: null,
+            error: null,
+          }));
+          break;
+        }
+
         case "proposal": {
           const proposal: ProposalResponse = response;
           const assistantMessage: ChatMessage = {

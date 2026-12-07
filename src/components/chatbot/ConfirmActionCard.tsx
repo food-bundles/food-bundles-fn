@@ -65,66 +65,87 @@ export function ConfirmActionCard({ proposal }: ConfirmActionCardProps) {
 
   // Color coding based on time remaining
   const getTimerColor = () => {
-    if (isExpired) return "text-red-600 dark:text-red-400";
+    if (isExpired) return "text-[#B42318]";
 
     const now = new Date();
     const expiresAt = new Date(proposal.expiresAt);
     const minutesRemaining = (expiresAt.getTime() - now.getTime()) / 1000 / 60;
 
-    if (minutesRemaining < 2) return "text-red-600 dark:text-red-400";
-    if (minutesRemaining < 5) return "text-amber-600 dark:text-amber-400";
-    return "text-green-600 dark:text-green-400";
+    if (minutesRemaining < 2) return "text-[#B42318]";
+    if (minutesRemaining < 5) return "text-[#0E1A14] dark:text-white";
+    return "text-[#0F6B4C]";
   };
 
   return (
-    <div className="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-      <div className="mb-3">
-        <div className="flex items-center justify-between mb-2">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400" />
+    <div className="p-5 bg-[#E6F2EC] dark:bg-[#0A4F38]/30 border border-[#0F6B4C]/20 dark:border-[#0F6B4C] rounded-[20px]">
+      <div className="mb-4">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-[17px] font-semibold text-[#0E1A14] dark:text-white flex items-center gap-2">
+            <CheckCircle className="w-5 h-5 text-[#0F6B4C]" strokeWidth={2} />
             Confirm Action
           </h3>
-          <div className={`flex items-center gap-1 text-xs ${getTimerColor()}`}>
-            <Clock className="w-3 h-3" />
+          <div
+            className={`flex items-center gap-1.5 text-[13px] font-medium ${getTimerColor()}`}
+          >
+            <Clock className="w-4 h-4" strokeWidth={2} />
             <span>{timeRemaining}</span>
           </div>
         </div>
 
-        <p className="text-sm text-gray-700 dark:text-gray-300 mb-2">
-          {proposal.summary}
-        </p>
+        <div className="text-[15px] text-[#0E1A14] dark:text-white mb-3">
+          <p className="mb-3">{proposal.summary}</p>
+          {proposal.params && Object.keys(proposal.params).length > 0 && (
+            <div className="mt-3 bg-white dark:bg-[#0E1A14]/50 rounded-[12px] p-3">
+              <p className="text-[13px] text-[#5B6B63] mb-2 font-medium">
+                Parameters:
+              </p>
+              {Object.entries(proposal.params).map(([key, value]) => (
+                <div key={key} className="flex gap-2 text-[13px]">
+                  <span className="font-medium text-[#5B6B63]">{key}:</span>
+                  <span className="text-[#0E1A14] dark:text-white">
+                    {typeof value === "object"
+                      ? JSON.stringify(value)
+                      : String(value)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         {isExpired && (
-          <p className="text-xs text-red-600 dark:text-red-400 mb-2">
-            This action has expired. Please try again.
-          </p>
+          <div className="bg-[#FFF4DB] border border-[#B42318]/20 rounded-[12px] p-3 mb-3">
+            <p className="text-[13px] text-[#B42318] font-medium">
+              This action has expired. Please try again.
+            </p>
+          </div>
         )}
       </div>
 
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-3">
         <button
           onClick={handleCancel}
           disabled={isProcessing}
-          className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
+          className="h-[44px] px-5 text-[15px] font-medium text-[#0E1A14] dark:text-white hover:bg-white/50 dark:hover:bg-[#0A4F38]/50 rounded-[16px] transition-colors disabled:opacity-50 flex items-center gap-2 border border-transparent hover:border-gray-200"
           type="button"
         >
-          <XCircle className="w-4 h-4" />
+          <XCircle className="w-5 h-5" strokeWidth={2} />
           Cancel
         </button>
         <button
           onClick={handleConfirm}
           disabled={isProcessing || isExpired}
-          className="px-4 py-2 text-sm bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
+          className="h-[56px] px-6 text-[17px] font-semibold bg-[#0F6B4C] hover:bg-[#0A4F38] text-white rounded-[16px] transition-colors disabled:opacity-50 disabled:bg-[#5B6B63] flex items-center gap-2"
           type="button"
         >
           {isProcessing ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-5 h-5 animate-spin" strokeWidth={2} />
               {status === "confirming" ? "Confirming..." : "Executing..."}
             </>
           ) : (
             <>
-              <CheckCircle className="w-4 h-4" />
+              <CheckCircle className="w-5 h-5" strokeWidth={2} />
               Confirm
             </>
           )}

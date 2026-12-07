@@ -24,7 +24,7 @@ import { AgentApiError } from "./types";
 import createAxiosClient from "@/app/hooks/axiosClient";
 import { AxiosError } from "axios";
 
-const AGENT_PATH = "/api/ai/agent";
+const AGENT_PATH = "/ai/agent";
 
 /**
  * Agent API Client
