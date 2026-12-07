@@ -115,13 +115,14 @@ export const farmerDashboardService = {
   },
 
   // Same call, with the account phone payouts go to and whether changing it asks for the password
-  getKycContext: async (): Promise<{ kyc: FarmerKyc | null; accountPhone: string | null; hasPassword: boolean }> => {
+  getKycContext: async (): Promise<{ kyc: FarmerKyc | null; accountPhone: string | null | undefined; hasPassword: boolean }> => {
     const response = await createAxiosClient().get<
       ApiEnvelope<FarmerKyc | null> & { accountPhone?: string | null; hasPassword?: boolean }
     >("/farmers/dashboard/kyc");
     return {
       kyc: response.data.data ?? null,
-      accountPhone: response.data.accountPhone ?? null,
+      // undefined: a server that doesn't say (the identity check then works as before)
+      accountPhone: "accountPhone" in response.data ? response.data.accountPhone ?? null : undefined,
       hasPassword: response.data.hasPassword ?? true,
     };
   },

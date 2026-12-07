@@ -40,7 +40,7 @@ export function MyIdentityCard() {
   const [sending, setSending] = useState(false);
 
   // The phone on the account: payouts go to it, and MVend checks it with the ID
-  const [account, setAccount] = useState<{ phone: string | null; hasPassword: boolean }>({ phone: null, hasPassword: true });
+  const [account, setAccount] = useState<{ phone: string | null | undefined; hasPassword: boolean }>({ phone: undefined, hasPassword: true });
 
   const load = useCallback(() => {
     farmerDashboardService
@@ -96,7 +96,9 @@ export function MyIdentityCard() {
         {status && <Badge className={status.className}>{status.label}</Badge>}
       </CardHeader>
       <CardContent className="space-y-4">
-        {kyc !== undefined && <PayoutPhoneStep accountPhone={account.phone} hasPassword={account.hasPassword} onSaved={load} />}
+        {kyc !== undefined && account.phone !== undefined && (
+          <PayoutPhoneStep accountPhone={account.phone} hasPassword={account.hasPassword} onSaved={load} />
+        )}
         {kyc === undefined ? (
           <Skeleton className="h-16 w-full" />
         ) : kyc && !editing ? (
@@ -155,11 +157,16 @@ export function MyIdentityCard() {
                 <Input id={photo.name} name={photo.name} type="file" accept="image/jpeg,image/png" capture={photo.name === "selfie_image" ? "user" : "environment"} required />
               </div>
             ))}
+            {account.phone === null && (
+              <p className="text-sm font-medium text-amber-800 sm:col-span-2">
+                Add your number in the yellow box above first: Send code, type the code from the SMS, then Save my number.
+              </p>
+            )}
             <p className="text-xs text-gray-500 sm:col-span-2">
               Your photos go straight to MVend, our payment partner, to check your National ID. Food Bundles does not keep them.
             </p>
             <div className="flex gap-2 sm:col-span-2">
-              <Button type="submit" disabled={sending || !account.phone} className="bg-green-600 hover:bg-green-700">
+              <Button type="submit" disabled={sending || account.phone === null} className="bg-green-600 hover:bg-green-700">
                 {sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Send for checking
               </Button>
