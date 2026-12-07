@@ -36,6 +36,7 @@ const categoryOptions = [
   { value: "PAYMENT_ISSUES", label: "Payment Issues" },
   { value: "SYSTEM_ALERTS", label: "System Alerts" },
   { value: "PRIVATE_RECEIVER", label: "Private Receiver" },
+  { value: "PAYOUT_OTP", label: "Payout OTP (approves farmer payouts)" },
 ];
 
 export function CreateRecipientModal({

@@ -31,11 +31,11 @@ export default function MvendStatement({ reloadKey }: { reloadKey: number }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError(null);
     try {
       const res = await mvendService.statement({ page, limit: 20 });
       setRows(res.entries);
       setHasMore(res.hasMore);
+      setError(null);
     } catch (e) {
       setRows([]);
       setError(apiMessage(e, "Couldn't load MVend's statement"));

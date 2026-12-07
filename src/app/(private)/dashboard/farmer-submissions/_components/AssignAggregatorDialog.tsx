@@ -107,7 +107,7 @@ export function AssignAggregatorDialog({ submissions, onClose, onDone }: AssignA
             {single ? (
               <>
                 {farmerDisplayName(single.farmer)} · {single.productName}
-                {single.submittedQty ? ` · ${single.submittedQty.toLocaleString()} kg` : ""}
+                {single.submittedQty ? ` · ${single.submittedQty.toLocaleString()} ${single.unit ?? ""}` : ""}
                 <span className="mt-1 block">
                   Now: {single.assignedAggregator ? single.assignedAggregator.username : "no aggregator yet"}
                 </span>

@@ -163,10 +163,16 @@ export function SubmissionHistoryModal({
                             ` · Ref: ${payout.paypackRef}`}
                         </p>
                         <p className="text-xs text-gray-400">
-                          Initiated {formatDateTime(payout.createdAt)}
+                          {payout.method ?? "MOMO"} · Initiated {formatDateTime(payout.createdAt)}
+                          {payout.initiatedByName && ` by ${payout.initiatedByName}`}
                           {payout.confirmedAt &&
                             ` · Confirmed ${formatDateTime(payout.confirmedAt)}`}
                         </p>
+                        {payout.approval && (
+                          <p className="text-xs text-gray-400">
+                            Approved with the payout code sent to {payout.approval.codeSentTo.join(", ")}
+                          </p>
+                        )}
                       </div>
 
                       {payout.status === "PROCESSING" && (
@@ -225,6 +231,7 @@ export function SubmissionHistoryModal({
                       )}
                       <p className="text-xs text-gray-400 mt-1">
                         {formatDateTime(entry.createdAt)}
+                        {entry.changedByName ? ` · by ${entry.changedByName}` : ""}
                       </p>
                     </div>
                   ))}

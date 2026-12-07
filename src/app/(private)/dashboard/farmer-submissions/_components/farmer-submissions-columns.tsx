@@ -127,10 +127,8 @@ export function getAdminSubmissionColumns({
       cell: ({ row }) => (
         <div className="flex flex-col">
           <span className="font-medium">{row.original.productName}</span>
-          {row.original.categoryId && (
-            <span className="text-xs text-gray-500">
-              {"unknown"}
-            </span>
+          {row.original.createdByName && (
+            <span className="text-xs text-amber-700">Added by {row.original.createdByName}</span>
           )}
         </div>
       ),
@@ -139,20 +137,20 @@ export function getAdminSubmissionColumns({
     // Quantities
     {
       accessorKey: "quantities",
-      header: "Quantities (kg)",
+      header: "Quantities",
       cell: ({ row }) => (
         <div className="flex flex-col space-y-1">
           <div className="text-sm">
             <span className="text-gray-600">Submitted:</span>
             <span className="font-medium ml-1">
-              {row.original.submittedQty}
+              {row.original.submittedQty} {row.original.unit ?? ""}
             </span>
           </div>
           {row.original.acceptedQty && (
             <div className="text-sm">
               <span className="text-gray-600">Accepted:</span>
               <span className="font-medium ml-1 text-green-600">
-                {row.original.acceptedQty}
+                {row.original.acceptedQty} {row.original.unit ?? ""}
               </span>
             </div>
           )}
@@ -366,7 +364,7 @@ export function getAdminSubmissionColumns({
                 {submission.farmerCounterQty && (
                   <div className="text-xs">
                     <span className="text-gray-600">Counter Qty:</span>{" "}
-                    {submission.farmerCounterQty} kg
+                    {submission.farmerCounterQty} {submission.unit ?? ""}
                   </div>
                 )}
 

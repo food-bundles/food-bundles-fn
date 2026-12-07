@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { Check, Copy, QrCode } from "lucide-react";
 import { toast } from "sonner";
 import type { MvendOverview } from "@/app/services/mvendService";
+import { MerchantPayQr, merchantUssd } from "@/components/merchant-pay-qr";
 
 const rwf = (n: number) => `${Math.round(n).toLocaleString()} RWF`;
 const date = (iso?: string | null) => (iso ? format(new Date(iso), "dd MMM yyyy, HH:mm") : "—");
@@ -15,8 +16,8 @@ const phone = (msisdn?: string | null) => {
 };
 
 /**
- * The wallet once it's live: the balance (with Refresh) and the merchant code
- * customers pay to, in the green card; the wallet's details next to it.
+ * The wallet once it's live: the balance and the merchant code customers pay to
+ * (with its MoMo USSD and QR code), in the green card; the wallet's details next to it.
  */
 export default function WalletDetails({ overview }: { overview: MvendOverview }) {
   const [copied, setCopied] = useState(false);
@@ -86,9 +87,10 @@ export default function WalletDetails({ overview }: { overview: MvendOverview })
               </button>
             </div>
             <p className="m-0 text-[14px] leading-relaxed text-[#C9DCD0]">
-              Customers pay Food Bundles to this code from MTN MoMo, Airtel Money or their bank, like any merchant code. The money
-              arrives in this wallet and shows in the MVend statement.
+              Customers pay Food Bundles by dialing <b className="font-mono text-white">{merchantUssd(code)}</b> on MTN MoMo (or
+              from Airtel Money or their bank, like any merchant code). The money arrives in this wallet and shows below.
             </p>
+            <MerchantPayQr code={code} tone="dark" />
           </>
         ) : (
           <p className="m-0 text-[14px] text-[#C9DCD0]">MVend hasn&apos;t sent the merchant code yet. It appears here as soon as they do.</p>
