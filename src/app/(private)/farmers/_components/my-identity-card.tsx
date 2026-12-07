@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { showToast } from "@/lib/toast";
 import { farmerDashboardService, type FarmerKyc } from "@/app/services/farmerDashboardService";
+import { PayoutPhoneStep } from "./payout-phone-step";
 
 const errorMessage = (error: unknown) =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
@@ -38,10 +39,16 @@ export function MyIdentityCard() {
   const [editing, setEditing] = useState(false);
   const [sending, setSending] = useState(false);
 
+  // The phone on the account: payouts go to it, and MVend checks it with the ID
+  const [account, setAccount] = useState<{ phone: string | null; hasPassword: boolean }>({ phone: null, hasPassword: true });
+
   const load = useCallback(() => {
     farmerDashboardService
-      .getKyc()
-      .then(setKyc)
+      .getKycContext()
+      .then((r) => {
+        setKyc(r.kyc);
+        setAccount({ phone: r.accountPhone, hasPassword: r.hasPassword });
+      })
       .catch(() => setKyc(null));
   }, []);
 
@@ -89,6 +96,7 @@ export function MyIdentityCard() {
         {status && <Badge className={status.className}>{status.label}</Badge>}
       </CardHeader>
       <CardContent className="space-y-4">
+        {kyc !== undefined && <PayoutPhoneStep accountPhone={account.phone} hasPassword={account.hasPassword} onSaved={load} />}
         {kyc === undefined ? (
           <Skeleton className="h-16 w-full" />
         ) : kyc && !editing ? (
@@ -151,7 +159,7 @@ export function MyIdentityCard() {
               Your photos go straight to MVend, our payment partner, to check your National ID. Food Bundles does not keep them.
             </p>
             <div className="flex gap-2 sm:col-span-2">
-              <Button type="submit" disabled={sending} className="bg-green-600 hover:bg-green-700">
+              <Button type="submit" disabled={sending || !account.phone} className="bg-green-600 hover:bg-green-700">
                 {sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Send for checking
               </Button>
