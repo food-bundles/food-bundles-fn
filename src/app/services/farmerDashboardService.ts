@@ -114,6 +114,28 @@ export const farmerDashboardService = {
     return response.data.data ?? null;
   },
 
+  // Same call, with the account phone payouts go to and whether changing it asks for the password
+  getKycContext: async (): Promise<{ kyc: FarmerKyc | null; accountPhone: string | null; hasPassword: boolean }> => {
+    const response = await createAxiosClient().get<
+      ApiEnvelope<FarmerKyc | null> & { accountPhone?: string | null; hasPassword?: boolean }
+    >("/farmers/dashboard/kyc");
+    return {
+      kyc: response.data.data ?? null,
+      accountPhone: response.data.accountPhone ?? null,
+      hasPassword: response.data.hasPassword ?? true,
+    };
+  },
+
+  // POST /farmers/dashboard/phone/change-request: a code is sent by SMS to the new number
+  requestPhoneChange: async (phone: string, password?: string): Promise<void> => {
+    await createAxiosClient().post("/farmers/dashboard/phone/change-request", { phone, password });
+  },
+
+  // POST /farmers/dashboard/phone/change-confirm: the number is saved (and verified) once the code is right
+  confirmPhoneChange: async (phone: string, code: string): Promise<void> => {
+    await createAxiosClient().post("/farmers/dashboard/phone/change-confirm", { phone, code });
+  },
+
   // POST /farmers/dashboard/kyc (multipart): names, ID number, MoMo number, ID photos and a selfie
   submitKyc: async (form: FormData): Promise<FarmerKyc> => {
     const response = await createAxiosClient().post<ApiEnvelope<FarmerKyc>>("/farmers/dashboard/kyc", form, {
