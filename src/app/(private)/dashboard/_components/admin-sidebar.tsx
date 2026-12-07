@@ -64,6 +64,7 @@ const searchKeywords: Record<string, string[]> = {
   "/dashboard/restaurant-orders": ["orders", "sales", "purchases", "delivery", "invoice", "receipt", "ebm"],
   "/dashboard/submission-verification": ["aggregator", "verify", "weigh", "harvest", "farmers", "accept"],
   "/dashboard/users/trash": ["deleted", "removed", "restore", "recycle", "bin"],
+  "/dashboard/users/farmer-identity": ["kyc", "national id", "verify", "identity", "payout", "mvend"],
   "/dashboard/supply-requests": ["school", "needs", "demand", "list", "timetable", "aggregator", "request"],
   "/dashboard/deliveries": ["logistics", "delivery", "transit", "otp", "dispatch", "driver"],
   "/dashboard/stock/products": ["items", "inventory", "goods", "catalog", "price"],
@@ -291,6 +292,11 @@ const menuItems = [
         icon: UserCheck,
         label: "Farmers",
         href: "/dashboard/users/farmers",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Farmer Identity",
+        href: "/dashboard/users/farmer-identity",
       },
       {
         icon: Soup,

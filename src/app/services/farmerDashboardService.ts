@@ -90,7 +90,39 @@ export interface FarmerSubmissionDetail {
 }
 
 /** Farmer-scoped analytics, farming-profile, and voucher/loan dashboard data. */
+/** The farmer's identity check (National ID through MVend); payouts need it VERIFIED */
+export interface FarmerKyc {
+  id: string;
+  status: "SUBMITTED" | "VERIFIED" | "REJECTED" | "FAILED";
+  firstName: string;
+  lastName: string;
+  /** Only the last 4 digits */
+  nationalId: string;
+  dateOfBirth: string;
+  gender: string;
+  phone: string;
+  email: string | null;
+  reason: string | null;
+  submittedAt: string;
+  verifiedAt: string | null;
+}
+
 export const farmerDashboardService = {
+  // GET /farmers/dashboard/kyc: the farmer's identity check, or null
+  getKyc: async (): Promise<FarmerKyc | null> => {
+    const response = await createAxiosClient().get<ApiEnvelope<FarmerKyc | null>>("/farmers/dashboard/kyc");
+    return response.data.data ?? null;
+  },
+
+  // POST /farmers/dashboard/kyc (multipart): names, ID number, MoMo number, ID photos and a selfie
+  submitKyc: async (form: FormData): Promise<FarmerKyc> => {
+    const response = await createAxiosClient().post<ApiEnvelope<FarmerKyc>>("/farmers/dashboard/kyc", form, {
+      headers: { "Content-Type": "multipart/form-data" },
+      timeout: 120000,
+    });
+    return response.data.data;
+  },
+
   getSummary: async (): Promise<DashboardSummary> => {
     try {
       const axiosClient = createAxiosClient();

@@ -86,9 +86,6 @@ const dayValue = (d: Date) =>
 /** The backend accepts a delivery moment between now and 14 days ahead */
 const MAX_DELIVERY_DAYS = 14
 
-const units = ["kg", "lb", "g", "oz", "bunch", "bag", "box", "crate", "dozen", "piece", "liter", "gallon"]
-// Shown as buttons; the others stay one tap away under "More"
-const COMMON_UNITS = ["kg", "bag", "crate", "bunch", "piece", "liter"]
 const QUICK_QUANTITIES = [10, 50, 100, 500]
 const rwf = (n: number) => `${Math.round(n).toLocaleString()} RWF`
 
@@ -146,7 +143,8 @@ export default function ProductSubmissionModal({ isOpen, onClose, onSubmit, rece
   // "Submit again": the product to keep once the category's products have loaded
   const pendingProductRef = useRef<string | null>(null)
   const [productSearch, setProductSearch] = useState("")
-  const [showAllUnits, setShowAllUnits] = useState(false)
+  // The unit each product is stocked in: the farmer counts in it too (eggs by the tray, not the kilo)
+  const [productUnits, setProductUnits] = useState<Record<string, string>>({})
   const quantityRef = useRef<HTMLInputElement>(null)
 
   // Load data on mount, then try to prefill location from the farmer's own registered profile
@@ -387,14 +385,18 @@ const loadVillages = async (province: string, district: string, sector: string, 
         throw new Error("Category not found")
       }
 
-      const products = await productSubmissionService.getProductsByCategory(category.id)
+      const [products, units] = await Promise.all([
+        productSubmissionService.getProductsByCategory(category.id),
+        productSubmissionService.getProductUnitsByCategory(category.id),
+      ])
       setAvailableProducts(products)
+      setProductUnits(units)
       setProductSearch("")
 
       // A new category clears the product, unless "Submit again" chose one
       const pending = pendingProductRef.current
       pendingProductRef.current = null
-      setFormData((prev) => ({ ...prev, productName: pending ?? "" }))
+      setFormData((prev) => ({ ...prev, productName: pending ?? "", unit: (pending && units[pending]) || prev.unit }))
     } catch (error) {
       console.error("Failed to load products:", error)
       toast.error("Failed to load products for category")
@@ -421,7 +423,7 @@ const loadVillages = async (province: string, district: string, sector: string, 
   }
 
   const selectProduct = (productName: string) => {
-    setFormData((prev) => ({ ...prev, productName }))
+    setFormData((prev) => ({ ...prev, productName, unit: productUnits[productName] || prev.unit }))
     setShowSuggestions(false)
     setProductSearch("")
     if (errors.productName) setErrors((prev) => ({ ...prev, productName: "" }))
@@ -445,11 +447,10 @@ const loadVillages = async (province: string, district: string, sector: string, 
       ...prev,
       category: r.category,
       productName: prev.category === r.category ? r.productName : prev.productName,
-      unit: r.unit || prev.unit,
+      unit: (prev.category === r.category && productUnits[r.productName]) || r.unit || prev.unit,
       wishedPrice: r.wishedPrice || prev.wishedPrice,
       quantity: 0,
     }))
-    if (!COMMON_UNITS.includes(r.unit)) setShowAllUnits(true)
     setTimeout(() => quantityRef.current?.focus(), 80)
   }
 
@@ -650,7 +651,6 @@ const loadVillages = async (province: string, district: string, sector: string, 
     !availableProducts.some((p) => p.toLowerCase() === productSearch.trim().toLowerCase())
   const total = formData.quantity > 0 && formData.wishedPrice > 0 ? formData.quantity * formData.wishedPrice : 0
   const ready = !!formData.category && !!formData.productName && formData.quantity > 0 && formData.wishedPrice > 0
-  const unitChoices = showAllUnits ? units : COMMON_UNITS.includes(formData.unit) ? COMMON_UNITS : [...COMMON_UNITS, formData.unit]
   const registeredText = registeredLocation
     ? [registeredLocation.village, registeredLocation.cell, registeredLocation.sector, registeredLocation.district]
         .filter(Boolean)
@@ -830,31 +830,10 @@ const loadVillages = async (province: string, district: string, sector: string, 
                   {/* 2. How much */}
                   <section className="flex flex-col gap-3">
                     {stepTitle(2, "How much do you have?", formData.quantity > 0)}
-                    <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Unit">
-                      {unitChoices.map((u) => (
-                        <button
-                          key={u}
-                          type="button"
-                          role="radio"
-                          aria-checked={formData.unit === u}
-                          onClick={() => handleInputChange("unit", u)}
-                          className={`min-h-10 rounded-full px-3.5 text-[14px] font-bold transition-colors cursor-pointer ${
-                            formData.unit === u ? "bg-[#00A43A] text-white" : "border border-[#DCE6DF] bg-white text-[#0B2E1F] hover:border-[#00A43A]"
-                          }`}
-                        >
-                          {u}
-                        </button>
-                      ))}
-                      {!showAllUnits && (
-                        <button
-                          type="button"
-                          onClick={() => setShowAllUnits(true)}
-                          className="min-h-10 px-2 text-[14px] font-bold text-[#007A35] underline underline-offset-2 cursor-pointer"
-                        >
-                          More
-                        </button>
-                      )}
-                    </div>
+                    <p className="m-0 text-[14px] text-[#4A6358]">
+                      Counted in <b className="text-[#0B2E1F]">{formData.unit}</b>, the unit Food Bundles stocks{" "}
+                      {formData.productName} in.
+                    </p>
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="relative w-full sm:w-56">
                         <input
