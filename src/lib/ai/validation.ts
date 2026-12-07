@@ -1,6 +1,6 @@
 /**
  * Data Validation for AI Agent Responses
- * 
+ *
  * Uses Zod to validate structured data from backend.
  * Invalid or unknown data returns error block instead of rendering raw JSON.
  */
@@ -15,7 +15,7 @@ import type { DataBlock } from "./types";
 const ProductSchema = z.object({
   id: z.string().uuid(),
   productName: z.string().min(1),
-  unitPrice: z.number().optional(), // Backend inconsistency - sometimes missing
+  unitPrice: z.number().min(0), // Required - backend now returns it
   currency: z.string().default("RWF"),
   unit: z.string().min(1),
   inStock: z.boolean(),

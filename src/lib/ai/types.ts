@@ -199,7 +199,7 @@ export interface ProductsBlock {
   products: Array<{
     id: string;
     productName: string;
-    unitPrice?: number; // Optional - backend inconsistency
+    unitPrice: number; // Required
     currency: string;
     unit: string;
     inStock: boolean;
