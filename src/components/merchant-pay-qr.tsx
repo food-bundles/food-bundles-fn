@@ -36,12 +36,15 @@ export function MerchantPayQr({
   amount,
   tone = "light",
   size = 112,
+  qrOnly = false,
 }: {
   code: string;
   /** Amount to pay, said next to the code (the payer types it after dialing) */
   amount?: number;
   tone?: "light" | "dark";
   size?: number;
+  /** Just the QR code, where the code and USSD are already written next to it */
+  qrOnly?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   const ussd = merchantUssd(code);
@@ -56,6 +59,14 @@ export function MerchantPayQr({
       /* the code stays visible to copy by hand */
     }
   };
+
+  if (qrOnly) {
+    return (
+      <div className="w-fit rounded-xl bg-white p-2" aria-label={`QR code to dial ${ussd}`}>
+        <QRCode value={dialerLink(ussd)} size={size} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-wrap items-center gap-4">

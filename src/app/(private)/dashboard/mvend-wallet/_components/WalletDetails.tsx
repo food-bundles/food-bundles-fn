@@ -88,9 +88,10 @@ export default function WalletDetails({ overview }: { overview: MvendOverview })
             </div>
             <p className="m-0 text-[14px] leading-relaxed text-[#C9DCD0]">
               Customers pay Food Bundles by dialing <b className="font-mono text-white">{merchantUssd(code)}</b> on MTN MoMo (or
-              from Airtel Money or their bank, like any merchant code). The money arrives in this wallet and shows below.
+              from Airtel Money or their bank, like any merchant code), or by scanning this QR code with the phone camera.
+              The money arrives in this wallet and shows below.
             </p>
-            <MerchantPayQr code={code} tone="dark" />
+            <MerchantPayQr code={code} qrOnly />
           </>
         ) : (
           <p className="m-0 text-[14px] text-[#C9DCD0]">MVend hasn&apos;t sent the merchant code yet. It appears here as soon as they do.</p>
