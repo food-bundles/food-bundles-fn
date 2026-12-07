@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   createCommonFilters,
   TableFilters,
@@ -64,6 +64,9 @@ const provinceOptions = [
   { label: "Western Province", value: "Iburengerazuba" },
 ];
 
+
+// How often the table refreshes itself while open
+const AUTO_REFRESH_MS = 15_000;
 export default function FarmerSubmissionsPage() {
   // State for filters
   const [searchValue, setSearchValue] = useState("");
@@ -249,12 +252,14 @@ export default function FarmerSubmissionsPage() {
   };
 
   // Fetch submissions from the server, applying all current filters/pagination
+  /** quiet: an automatic refresh (no spinner, no error toasts) */
   const fetchSubmissions = async (
     page = pagination.page,
-    limit = pagination.limit
+    limit = pagination.limit,
+    quiet = false
   ) => {
     try {
-      setLoading(true);
+      if (!quiet) setLoading(true);
 
       const params: {
         page: number;
@@ -287,16 +292,31 @@ export default function FarmerSubmissionsPage() {
           total: response.pagination.totalCount,
           totalPages: response.pagination.totalPages,
         });
-      } else {
+      } else if (!quiet) {
         toast.error("Failed to fetch submissions");
       }
     } catch (error) {
       console.error("Error fetching submissions:", error);
-      toast.error("Error fetching submissions");
+      if (!quiet) toast.error("Error fetching submissions");
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   };
+
+  // The table follows changes on its own (new submissions, payments confirmed), on the current page and filters
+  const refreshRef = useRef(fetchSubmissions);
+  refreshRef.current = fetchSubmissions;
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState === "visible") void refreshRef.current(undefined, undefined, true);
+    };
+    const timer = setInterval(tick, AUTO_REFRESH_MS);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
 
   // Refetch (from page 1) whenever a filter changes, debounced
   useEffect(() => {
