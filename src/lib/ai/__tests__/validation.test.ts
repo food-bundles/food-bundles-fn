@@ -21,6 +21,7 @@ describe("parseDataBlock", () => {
             productName: "Thyme",
             currency: "RWF",
             unit: "Bunch",
+            unitPrice: 2500, // Phase 1: Required after backend fix
             inStock: false,
             discountPercentage: 0,
           },
@@ -51,6 +52,8 @@ describe("parseDataBlock", () => {
     });
 
     it("should handle missing unitPrice (backend inconsistency)", () => {
+      // Phase 1: After backend fix, unitPrice is now required
+      // This test validates error handling for truly missing data
       const input = {
         products: [
           {
@@ -60,12 +63,16 @@ describe("parseDataBlock", () => {
             unit: "KG",
             inStock: false,
             discountPercentage: 0,
+            // unitPrice missing - should fail validation
           },
         ],
       };
 
       const result = parseDataBlock(input);
-      expect(result.type).toBe("products");
+      expect(result.type).toBe("error"); // Should be error, not products
+      if (result.type === "error") {
+        expect(result.code).toBe("INVALID_PRODUCTS_DATA");
+      }
     });
 
     it("should reject invalid product data", () => {
@@ -218,6 +225,7 @@ describe("migrateLegacyContent", () => {
       "productName": "Thyme",
       "currency": "RWF",
       "unit": "Bunch",
+      "unitPrice": 2500,
       "inStock": false,
       "discountPercentage": 0
     }
