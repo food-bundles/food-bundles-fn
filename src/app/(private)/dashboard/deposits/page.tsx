@@ -137,6 +137,8 @@ export default function DepositsManagementPage() {
   const [restaurantTransactions, setRestaurantTransactions] = useState<any[]>([]);
   const [traderTransactions, setTraderTransactions] = useState<any[]>([]);
   const [restaurantWallets, setRestaurantWallets] = useState<any[]>([]);
+  // All restaurant wallets together (from the server, not just the page shown)
+  const [restaurantSummary, setRestaurantSummary] = useState<{ totalBalance: number; wallets: number; walletsWithBalance: number } | null>(null);
   const [traderWallets, setTraderWallets] = useState<any[]>([]);
   const [restaurantPagination, setRestaurantPagination] = useState({
     page: 1,
@@ -584,6 +586,7 @@ export default function DepositsManagementPage() {
       const response = await walletService.getRestaurantWallets(filters);
       if (response && response.data) {
         setRestaurantWallets(response.data);
+        if (response.summary) setRestaurantSummary(response.summary);
         if (response.pagination) {
           setRestaurantPagination({
             page: response.pagination.page,
@@ -1163,10 +1166,14 @@ export default function DepositsManagementPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           <CardShell gradient="from-emerald-600 to-green-800">
             <CardStat
-              label="Total Balance"
-              value={`${totalBalance.toLocaleString()} RWF`}
-              subLabel="All Wallets"
-              subValue={`${restaurantPagination.total + traderPagination.total} wallets`}
+              label="Customers' balance"
+              value={`${(restaurantSummary?.totalBalance ?? totalBalance).toLocaleString()} RWF`}
+              subLabel="Wallets holding credit"
+              subValue={
+                restaurantSummary
+                  ? `${restaurantSummary.walletsWithBalance} of ${restaurantSummary.wallets}`
+                  : `${restaurantPagination.total + traderPagination.total} wallets`
+              }
               loading={false}
             />
           </CardShell>
@@ -1272,6 +1279,12 @@ export default function DepositsManagementPage() {
                   {activeWalletTab === "restaurants" ? "Restaurant" : "Trader"}{" "}
                   Wallets
                 </p>
+                {activeWalletTab === "restaurants" && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    A wallet is credit inside Food Bundles: added by a top-up or by staff (New Deposit), used to pay orders.
+                    Balance is what the customer can spend now.
+                  </p>
+                )}
               </div>
 
               {activeWalletTab === "restaurants" && (

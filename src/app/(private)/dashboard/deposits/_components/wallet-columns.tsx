@@ -16,6 +16,10 @@ export interface WalletData {
   id: string;
   balance: number;
   totalDeposited: number;
+  /** From the wallet's completed transactions (server) */
+  totalToppedUp?: number;
+  totalSpent?: number;
+  lastActivityAt?: string | null;
   isActive: boolean;
   restaurantId: string | null;
   traderId: string | null;
@@ -177,22 +181,39 @@ export const createWalletColumns = ({
     },
   },
   {
-    accessorKey: "totalDeposited",
-    header: "Deposite & Rate",
+    // What the customer can spend now; below it, what came in and went out
+    accessorKey: "balance",
+    header: "Balance",
     cell: ({ row }) => {
-      const totalDeposited = row.getValue("totalDeposited") as number;
+      const w = row.original;
+      const balance = w.balance ?? 0;
       return (
-        <div className="flex flex-col">
+        <div className="flex min-w-[130px] flex-col">
           <div className="flex items-baseline gap-1">
-            <span className="text-sm font-semibold text-gray-900">
-              {totalDeposited?.toLocaleString()}
+            <span className={`text-base font-bold ${balance > 0 ? "text-green-700" : "text-gray-400"}`}>
+              {balance.toLocaleString()}
             </span>
             <span className="text-xs text-gray-600">RWF</span>
           </div>
-          <span className="text-xs font-medium text-blue-700">
-            {row.original.commission || 0}%
-          </span>
+          {(w.totalToppedUp !== undefined || w.totalSpent !== undefined) && (
+            <span className="text-[11px] text-gray-500">
+              in {(w.totalToppedUp ?? 0).toLocaleString()} · spent {(w.totalSpent ?? 0).toLocaleString()}
+            </span>
+          )}
+          <span className="text-[11px] font-medium text-blue-700">rate {w.commission || 0}%</span>
         </div>
+      );
+    },
+  },
+  {
+    accessorKey: "lastActivityAt",
+    header: "Last activity",
+    cell: ({ row }) => {
+      const at = row.original.lastActivityAt;
+      return (
+        <span className="whitespace-nowrap text-xs text-gray-600">
+          {at ? new Date(at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—"}
+        </span>
       );
     },
   },
