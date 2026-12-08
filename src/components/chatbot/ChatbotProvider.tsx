@@ -1,20 +1,30 @@
 /**
  * ChatbotProvider
- * 
+ *
  * Context provider for AI agent chatbot.
  * Wraps useAgentChat hook and exposes simple API for components.
  */
 
-'use client';
+"use client";
 
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { useAgentChat, UseAgentChatOptions } from '@/lib/ai/useAgentChat';
-import { ChatMessage, ChatStatus } from '@/lib/ai/types';
-import { useAuth } from '@/app/contexts/auth-context';
-import { useCart } from '@/app/contexts/cart-context';
-import { isNativeChatEnabled } from '@/lib/ai/storage';
-import { useRouter } from 'next/navigation';
-import { saveResumeToken } from '@/lib/ai/storage';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+} from "react";
+import { useAgentChat, UseAgentChatOptions } from "@/lib/ai/useAgentChat";
+import { ChatMessage, ChatStatus } from "@/lib/ai/types";
+import { useAuth } from "@/app/contexts/auth-context";
+import { useCart } from "@/app/contexts/cart-context";
+import {
+  isNativeChatEnabled,
+  getResumeToken,
+  clearResumeToken,
+} from "@/lib/ai/storage";
+import { useRouter } from "next/navigation";
+import { saveResumeToken } from "@/lib/ai/storage";
 
 interface ChatbotContextType {
   // State
@@ -22,10 +32,10 @@ interface ChatbotContextType {
   status: ChatStatus;
   messages: ChatMessage[];
   conversationId: string | null;
-  currentClarification: ReturnType<typeof useAgentChat>['currentClarification'];
-  currentProposal: ReturnType<typeof useAgentChat>['currentProposal'];
-  error: ReturnType<typeof useAgentChat>['error'];
-  loginRequired: ReturnType<typeof useAgentChat>['loginRequired'];
+  currentClarification: ReturnType<typeof useAgentChat>["currentClarification"];
+  currentProposal: ReturnType<typeof useAgentChat>["currentProposal"];
+  error: ReturnType<typeof useAgentChat>["error"];
+  loginRequired: ReturnType<typeof useAgentChat>["loginRequired"];
   isProcessing: boolean;
   isEnabled: boolean;
 
@@ -33,7 +43,9 @@ interface ChatbotContextType {
   open: (options?: { prefill?: string }) => void;
   close: () => void;
   sendMessage: (message: string) => Promise<void>;
-  confirmProposal: (idempotencyKey?: string) => Promise<{ success: boolean; error?: string; data?: any }>;
+  confirmProposal: (
+    idempotencyKey?: string,
+  ) => Promise<{ success: boolean; error?: string; data?: any }>;
   cancelProposal: (reason?: string) => Promise<void>;
   cancelClarification: () => Promise<void>;
   reset: () => void;
@@ -59,47 +71,80 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
   // Options for useAgentChat
   const options: UseAgentChatOptions = {
     onProposalCreated: useCallback((proposalId: string) => {
-      console.log('[Chatbot] Proposal created:', proposalId);
+      console.log("[Chatbot] Proposal created:", proposalId);
     }, []),
 
     onLoginRequired: useCallback((resumeToken: string) => {
       // Save resume token for post-login restoration
       saveResumeToken(resumeToken);
-      
+
       // Note: Don't auto-redirect here - show LoginPrompt component
       // The component will handle the redirect when user clicks button
     }, []),
 
     onHandoff: useCallback(() => {
-      console.log('[Chatbot] Handoff to native app');
+      console.log("[Chatbot] Handoff to native app");
     }, []),
 
     onError: useCallback((error: Error) => {
-      console.error('[Chatbot] Error:', error);
+      console.error("[Chatbot] Error:", error);
     }, []),
   };
 
   const agentChat = useAgentChat(options);
 
   /**
+   * Check for pending action resume after login
+   */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    // Check if we just returned from login with ai-resume flag
+    const urlParams = new URLSearchParams(window.location.search);
+    const shouldResume = urlParams.get("ai-resume") === "true";
+
+    if (shouldResume && isAuthenticated) {
+      const resumeToken = getResumeToken();
+      if (resumeToken) {
+        // Clear the resume flag from URL
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.delete("ai-resume");
+        window.history.replaceState({}, "", newUrl);
+
+        // Clear the resume token
+        clearResumeToken();
+
+        // Open chat and send resume message
+        setIsOpen(true);
+        setTimeout(() => {
+          agentChat.sendMessage(`[Resume action: ${resumeToken}]`);
+        }, 500);
+      }
+    }
+  }, [isAuthenticated, agentChat]);
+
+  /**
    * Open chatbot
    */
-  const open = useCallback((openOptions?: { prefill?: string }) => {
-    if (!isEnabled) {
-      console.warn('[Chatbot] Native chat disabled');
-      return;
-    }
+  const open = useCallback(
+    (openOptions?: { prefill?: string }) => {
+      if (!isEnabled) {
+        console.warn("[Chatbot] Native chat disabled");
+        return;
+      }
 
-    setIsOpen(true);
+      setIsOpen(true);
 
-    // Auto-send prefilled message if provided
-    if (openOptions?.prefill) {
-      // Small delay to let UI render
-      setTimeout(() => {
-        agentChat.sendMessage(openOptions.prefill!);
-      }, 100);
-    }
-  }, [isEnabled, agentChat]);
+      // Auto-send prefilled message if provided
+      if (openOptions?.prefill) {
+        // Small delay to let UI render
+        setTimeout(() => {
+          agentChat.sendMessage(openOptions.prefill!);
+        }, 100);
+      }
+    },
+    [isEnabled, agentChat],
+  );
 
   /**
    * Close chatbot
@@ -111,34 +156,47 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
   /**
    * Send message (wraps agentChat with cart refresh)
    */
-  const sendMessage = useCallback(async (message: string) => {
-    await agentChat.sendMessage(message);
-  }, [agentChat]);
+  const sendMessage = useCallback(
+    async (message: string) => {
+      await agentChat.sendMessage(message);
+    },
+    [agentChat],
+  );
 
   /**
    * Confirm proposal (wraps agentChat with cart refresh)
    */
-  const confirmProposal = useCallback(async (idempotencyKey?: string) => {
-    const result = await agentChat.confirmProposal(idempotencyKey);
+  const confirmProposal = useCallback(
+    async (idempotencyKey?: string) => {
+      const result = await agentChat.confirmProposal(idempotencyKey);
 
-    // Refresh cart if action succeeded and tool affects cart
-    if (result.success && agentChat.currentProposal) {
-      const cartTools = ['cart.add_item', 'cart.update_quantity', 'cart.remove_item'];
-      if (cartTools.includes(agentChat.currentProposal.toolId)) {
-        // Refresh cart to show updated items
-        await refreshCart(true); // silent refresh
+      // Refresh cart if action succeeded and tool affects cart
+      if (result.success && agentChat.currentProposal) {
+        const cartTools = [
+          "cart.add_item",
+          "cart.update_quantity",
+          "cart.remove_item",
+        ];
+        if (cartTools.includes(agentChat.currentProposal.toolId)) {
+          // Refresh cart to show updated items
+          await refreshCart(true); // silent refresh
+        }
       }
-    }
 
-    return result;
-  }, [agentChat, refreshCart]);
+      return result;
+    },
+    [agentChat, refreshCart],
+  );
 
   /**
    * Cancel proposal
    */
-  const cancelProposal = useCallback(async (reason?: string) => {
-    await agentChat.cancelProposal(reason);
-  }, [agentChat]);
+  const cancelProposal = useCallback(
+    async (reason?: string) => {
+      await agentChat.cancelProposal(reason);
+    },
+    [agentChat],
+  );
 
   /**
    * Cancel clarification
@@ -157,9 +215,12 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
   /**
    * Save draft
    */
-  const setDraft = useCallback((message: string) => {
-    agentChat.setDraft(message);
-  }, [agentChat]);
+  const setDraft = useCallback(
+    (message: string) => {
+      agentChat.setDraft(message);
+    },
+    [agentChat],
+  );
 
   /**
    * Load draft
@@ -194,9 +255,7 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
   };
 
   return (
-    <ChatbotContext.Provider value={value}>
-      {children}
-    </ChatbotContext.Provider>
+    <ChatbotContext.Provider value={value}>{children}</ChatbotContext.Provider>
   );
 }
 
@@ -206,7 +265,7 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
 export function useChatbot() {
   const context = useContext(ChatbotContext);
   if (context === undefined) {
-    throw new Error('useChatbot must be used within a ChatbotProvider');
+    throw new Error("useChatbot must be used within a ChatbotProvider");
   }
   return context;
 }
