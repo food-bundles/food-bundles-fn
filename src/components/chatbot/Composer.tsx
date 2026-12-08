@@ -104,21 +104,22 @@ export function Composer() {
                      text-sm
                      resize-none
                      max-h-32
-                     focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
+                     focus:outline-none focus:ring-2 focus:ring-[#0F6B4C] focus:border-transparent
                      disabled:opacity-50 disabled:cursor-not-allowed
                      placeholder:text-gray-400 dark:placeholder:text-gray-500"
           aria-label="Message input"
         />
+        {/* Phase 4: Green send button */}
         <button
           type="submit"
           disabled={!message.trim() || isDisabled}
           className="p-3 
-                     bg-blue-600 hover:bg-blue-700 
+                     bg-[#0F6B4C] hover:bg-[#0A4F38] 
                      text-white 
                      rounded-lg 
                      transition-colors
                      disabled:opacity-50 disabled:cursor-not-allowed
-                     focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                     focus:outline-none focus:ring-2 focus:ring-[#0F6B4C] focus:ring-offset-2"
           aria-label="Send message"
         >
           {isLoading ? (

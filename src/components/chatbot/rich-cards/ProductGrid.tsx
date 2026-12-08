@@ -35,8 +35,10 @@ export function ProductGrid({ products, onAddToCart }: ProductGridProps) {
     );
   }
 
+  // Phase 5: Fully responsive grid - 1 column on mobile, 2 on larger screens
+  // No min-width to prevent horizontal scroll
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full">
       {products.map((product) => (
         <ProductCard
           key={product.id}

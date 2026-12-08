@@ -1,17 +1,17 @@
 /**
  * ChatWindow
- * 
+ *
  * Main chat modal container.
  * Full screen on mobile, floating panel on desktop.
  */
 
-'use client';
+"use client";
 
-import React, { useEffect, useRef } from 'react';
-import { useChatbot } from './ChatbotProvider';
-import { X, Minimize2 } from 'lucide-react';
-import { MessageList } from './MessageList';
-import { Composer } from './Composer';
+import React, { useEffect, useRef } from "react";
+import { useChatbot } from "./ChatbotProvider";
+import { X, Minimize2 } from "lucide-react";
+import { MessageList } from "./MessageList";
+import { Composer } from "./Composer";
 
 export function ChatWindow() {
   const { isOpen, isEnabled, close } = useChatbot();
@@ -22,13 +22,13 @@ export function ChatWindow() {
     if (!isOpen) return;
 
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         close();
       }
     };
 
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
   }, [isOpen, close]);
 
   // Don't render if disabled or closed
@@ -67,26 +67,24 @@ export function ChatWindow() {
                    flex flex-col
                    overflow-hidden"
       >
-        {/* Header */}
+        {/* Header - Phase 4: Green instead of blue */}
         <div
           id="chat-header"
           className="flex items-center justify-between 
                      px-4 py-3 
-                     bg-blue-600 dark:bg-blue-700 
+                     bg-[#0F6B4C] dark:bg-[#0A4F38] 
                      text-white
-                     border-b border-blue-700 dark:border-blue-800"
+                     border-b border-[#0A4F38] dark:border-[#0E1A14]"
         >
           <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-            <h2 className="font-semibold text-sm md:text-base">
-              AI Assistant
-            </h2>
+            <div className="w-2 h-2 rounded-full bg-[#E6F2EC] animate-pulse" />
+            <h2 className="font-semibold text-sm md:text-base">AI Assistant</h2>
           </div>
 
           <div className="flex items-center gap-1">
             <button
               onClick={close}
-              className="p-2 hover:bg-blue-700 dark:hover:bg-blue-800 
+              className="p-2 hover:bg-[#0A4F38] dark:hover:bg-[#0E1A14] 
                          rounded transition-colors
                          focus:outline-none focus:ring-2 focus:ring-white/50"
               aria-label="Minimize chat"
@@ -96,7 +94,7 @@ export function ChatWindow() {
             </button>
             <button
               onClick={close}
-              className="p-2 hover:bg-blue-700 dark:hover:bg-blue-800 
+              className="p-2 hover:bg-[#0A4F38] dark:hover:bg-[#0E1A14] 
                          rounded transition-colors
                          focus:outline-none focus:ring-2 focus:ring-white/50 md:hidden"
               aria-label="Close chat"
