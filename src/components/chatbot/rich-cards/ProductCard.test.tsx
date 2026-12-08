@@ -39,7 +39,8 @@ describe("ProductCard", () => {
     const outOfStockProduct = { ...mockProduct, inStock: false };
     render(<ProductCard product={outOfStockProduct} />);
 
-    expect(screen.getByText("Out of Stock")).toBeInTheDocument();
+    const outOfStockTexts = screen.getAllByText("Out of Stock");
+    expect(outOfStockTexts.length).toBeGreaterThan(0);
     const button = screen.getByRole("button");
     expect(button).toHaveTextContent("Out of Stock");
     expect(button).toBeDisabled();

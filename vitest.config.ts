@@ -8,10 +8,11 @@ export default defineConfig({
     environment: "happy-dom",
     globals: true,
     setupFiles: ["./vitest.setup.ts"],
-    css: {
-      modules: {
-        classNameStrategy: "non-scoped",
-      },
+    css: false,
+  },
+  css: {
+    postcss: {
+      plugins: [],
     },
   },
   resolve: {

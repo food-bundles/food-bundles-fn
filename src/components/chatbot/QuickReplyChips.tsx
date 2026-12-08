@@ -34,9 +34,12 @@ export function QuickReplyChips({
   onSelect,
 }: QuickReplyChipsProps) {
   // Use backend suggestions if provided, otherwise use defaults
-  const chips = suggestions && suggestions.length > 0
-    ? suggestions
-    : DEFAULT_SUGGESTIONS[responseType] || DEFAULT_SUGGESTIONS.message;
+  const chips =
+    suggestions && suggestions.length > 0
+      ? suggestions
+      : suggestions?.length === 0
+        ? []
+        : DEFAULT_SUGGESTIONS[responseType] || DEFAULT_SUGGESTIONS.message;
 
   // Limit to 4 chips max
   const displayChips = chips.slice(0, 4);
@@ -46,7 +49,7 @@ export function QuickReplyChips({
   }
 
   return (
-    <div 
+    <div
       className="flex flex-wrap gap-2 mt-3"
       role="group"
       aria-label="Quick reply suggestions"
@@ -63,10 +66,11 @@ export function QuickReplyChips({
             borderColor: "var(--chatbot-brand-green)",
             color: "var(--chatbot-green-dark)",
             minHeight: "var(--chatbot-tap-min)",
-            whiteSpace: "nowrap"
+            whiteSpace: "nowrap",
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = "var(--chatbot-brand-green)";
+            e.currentTarget.style.backgroundColor =
+              "var(--chatbot-brand-green)";
             e.currentTarget.style.color = "white";
           }}
           onMouseLeave={(e) => {
