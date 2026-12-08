@@ -254,6 +254,9 @@ export interface ChatMessage {
   // Phase 1: Structured data in separate field (never in content)
   data?: DataBlock;
 
+  // Phase 5: Quick reply suggestions from backend
+  suggestions?: string[];
+
   // Optional: enriched data for rendering
   proposal?: ProposalResponse["proposal"];
   clarification?: ClarificationResponse["clarification"] & {
@@ -261,6 +264,7 @@ export interface ChatMessage {
   };
   loginRequired?: {
     resumeToken: string;
+    message?: string;
   };
   handoff?: {
     conversationId: string;

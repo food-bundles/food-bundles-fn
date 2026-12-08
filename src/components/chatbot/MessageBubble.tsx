@@ -14,6 +14,7 @@ import { format } from "date-fns";
 import { RichDataRenderer } from "./rich-cards/RichDataRenderer";
 import { LoginPrompt } from "./LoginPrompt";
 import { ErrorBanner } from "./ErrorBanner";
+import { QuickReplyChips } from "./QuickReplyChips";
 import { useChatbot } from "./ChatbotProvider";
 import {
   migrateLegacyContent,
@@ -25,7 +26,8 @@ interface MessageBubbleProps {
 }
 
 export function MessageBubble({ message }: MessageBubbleProps) {
-  const { role, content, timestamp, data, loginRequired, error } = message;
+  const { role, content, timestamp, data, loginRequired, error, suggestions } =
+    message;
   const { sendMessage, reset } = useChatbot();
 
   // Phase 1: Migrate legacy content that embeds JSON blocks
@@ -33,6 +35,9 @@ export function MessageBubble({ message }: MessageBubbleProps) {
   const legacyData = !data ? migrateLegacyContent(content) : null;
   const displayContent = legacyData ? legacyData.text : content;
   const displayData = data || legacyData?.data;
+
+  // Determine response type for quick reply defaults
+  const responseType = displayData?.type || "message";
 
   // Runtime assertion: check for UUID leaks
   if (process.env.NODE_ENV === "development") {
@@ -126,7 +131,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             strokeWidth={2}
           />
         </div>
-        <div className="space-y-3">
+        <div className="space-y-3 w-full">
           {/* Text content */}
           {displayContent && (
             <div className="bg-[#F4F6F5] dark:bg-[#5B6B63] text-[#0E1A14] dark:text-white px-5 py-3 rounded-[20px] rounded-tl-sm max-w-full">
@@ -158,6 +163,13 @@ export function MessageBubble({ message }: MessageBubbleProps) {
               {format(timestamp, "HH:mm")}
             </time>
           )}
+
+          {/* Phase 5: Quick reply chips */}
+          <QuickReplyChips
+            suggestions={suggestions}
+            responseType={responseType as any}
+            onSelect={(text) => sendMessage(text)}
+          />
         </div>
       </div>
     </div>
