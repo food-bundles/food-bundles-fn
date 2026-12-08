@@ -15,6 +15,7 @@ import { ConfirmActionCard } from "./ConfirmActionCard";
 import { LoginPrompt } from "./LoginPrompt";
 import { ErrorBanner } from "./ErrorBanner";
 import { Loader2 } from "lucide-react";
+import "@/styles/chatbot-tokens.css";
 
 export function MessageList() {
   const {
@@ -65,9 +66,13 @@ export function MessageList() {
     >
       {isEmpty && (
         <div className="flex flex-col items-center justify-center h-full text-center px-6">
-          <div className="w-16 h-16 mb-4 rounded-full bg-[#E6F2EC] dark:bg-[#0A4F38] flex items-center justify-center">
+          <div
+            className="w-16 h-16 mb-4 rounded-full flex items-center justify-center"
+            style={{ backgroundColor: "var(--chatbot-green-tint)" }}
+          >
             <svg
-              className="w-8 h-8 text-[#0F6B4C] dark:text-[#E6F2EC]"
+              className="w-8 h-8"
+              style={{ color: "var(--chatbot-brand-green)" }}
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -80,12 +85,59 @@ export function MessageList() {
               />
             </svg>
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
-            How can I help you today?
+          <h3
+            className="font-semibold mb-2"
+            style={{
+              fontSize: "var(--chatbot-text-20)",
+              color: "var(--chatbot-ink)",
+            }}
+          >
+            Welcome! How can I help you today?
           </h3>
-          <p className="text-sm text-gray-600 dark:text-gray-400 max-w-sm">
-            Ask me about products, your cart, orders, or anything else!
+          <p
+            className="max-w-sm mb-6"
+            style={{
+              fontSize: "var(--chatbot-text-15)",
+              color: "var(--chatbot-muted)",
+            }}
+          >
+            Browse products, check your cart, track orders, or ask me anything!
           </p>
+
+          {/* Phase 5: Greeting chips - 4 tappable suggestions */}
+          <div className="flex flex-wrap gap-2 justify-center max-w-sm">
+            {[
+              "Browse products",
+              "View my cart",
+              "My orders",
+              "How do I get access?",
+            ].map((suggestion) => (
+              <button
+                key={suggestion}
+                onClick={() => sendMessage(suggestion)}
+                className="px-4 py-2 rounded-[var(--chatbot-radius-12)] border transition-all"
+                style={{
+                  fontSize: "var(--chatbot-text-15)",
+                  fontWeight: "var(--chatbot-weight-semibold)",
+                  backgroundColor: "var(--chatbot-brand-green)",
+                  borderColor: "var(--chatbot-brand-green)",
+                  color: "white",
+                  minHeight: "var(--chatbot-tap-min)",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor =
+                    "var(--chatbot-green-dark)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor =
+                    "var(--chatbot-brand-green)";
+                }}
+                type="button"
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
