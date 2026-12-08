@@ -1,388 +1,250 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { DataTable } from "@/components/data-table";
-import { ColumnDef } from "@tanstack/react-table";
-import { Button } from "@/components/ui/button";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogFooter,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Pencil, Trash, Loader2, Eye, ShoppingBag } from "lucide-react";
-import { affiliatorService } from "@/app/services/affiliatorService";
-import { toast } from "sonner";
-import { format } from "date-fns";
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { useAuth } from "@/app/contexts/auth-context";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { format } from "date-fns";
+import { ChefHat, Loader2, MoreHorizontal, Plus, UserRound } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/app/contexts/auth-context";
+import {
+  TEAM_ROLE_LABEL,
+  teamError,
+  teamService,
+  type TeamMember,
+  type TeamPermission,
+} from "@/app/services/teamService";
+import { MemberDialog } from "./_components/MemberDialog";
 
-interface Affiliator {
-    id: string;
-    name: string;
-    email: string;
-    role: string;
-    createdAt: string;
-    updatedAt: string;
-    password?: string;
-    phone?: string | null;
-    restaurantId: string;
-    restaurant?: {
-        id: string;
-        name: string;
-        email?: string;
-    };
-    orders?: any[];
-}
+type Orders = Awaited<ReturnType<typeof teamService.orders>>;
 
-export default function AffiliatorsPage() {
-    const { user } = useAuth();
-    const router = useRouter();
+/**
+ * The customer's team: affiliators (order and pay for the business) and chefs
+ * (the kitchen). The account owner adds them (their login goes by SMS), sets
+ * each one's role and permissions, pauses them, or removes them.
+ */
+export default function TeamPage() {
+  const { user } = useAuth();
+  const router = useRouter();
+  const [trash, setTrash] = useState(false);
+  const [members, setMembers] = useState<TeamMember[] | null>(null);
+  const [permissions, setPermissions] = useState<TeamPermission[]>([]);
+  const [editing, setEditing] = useState<TeamMember | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [orders, setOrders] = useState<{ member: TeamMember; list: Orders | null } | null>(null);
 
-    useEffect(() => {
-        // Redirect affiliators away from this page
-        if (user?.role === "AFFILIATOR") {
-            router.push("/restaurant");
-        }
-    }, [user, router]);
+  // Team members don't manage the team: only the account owner does
+  const isMember = user?.role === "AFFILIATOR";
+  useEffect(() => {
+    if (isMember) router.push("/restaurant");
+  }, [isMember, router]);
 
-    // Don't render content for affiliators
-    if (user?.role === "AFFILIATOR") {
-        return null;
+  const load = useCallback(async () => {
+    try {
+      setMembers(await teamService.list(trash));
+    } catch (error) {
+      toast.error(teamError(error, "Couldn't load your team"));
+      setMembers([]);
     }
-    const [data, setData] = useState<Affiliator[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-    const [currentAffiliator, setCurrentAffiliator] = useState<Affiliator | null>(null);
-    const [formData, setFormData] = useState({ name: "", email: "", phone: "" });
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [isOrdersDialogOpen, setIsOrdersDialogOpen] = useState(false);
-    const [isLoadingOrders, setIsLoadingOrders] = useState(false);
-    const [selectedAffiliatorOrders, setSelectedAffiliatorOrders] = useState<any[]>([]);
+  }, [trash]);
 
-    const fetchAffiliators = async () => {
-        try {
-            setLoading(true);
-            const res = await affiliatorService.getMyAffiliators();
-            setData(res.data);
-        } catch (error) {
-            toast.error("Failed to fetch affiliators");
-        } finally {
-            setLoading(false);
-        }
-    };
+  useEffect(() => {
+    if (isMember) return;
+    setMembers(null);
+    load();
+    teamService.permissions().then(setPermissions).catch(() => undefined);
+  }, [load, isMember]);
 
-    const fetchAffiliatorOrders = async (id: string) => {
-        try {
-            setIsLoadingOrders(true);
-            const res = await affiliatorService.getAffiliator(id);
-            setSelectedAffiliatorOrders(res.data.orders || []);
-            setIsOrdersDialogOpen(true);
-        } catch (error) {
-            toast.error("Failed to fetch affiliator orders");
-        } finally {
-            setIsLoadingOrders(false);
-        }
-    };
+  if (isMember) return null;
 
-    useEffect(() => {
-        fetchAffiliators();
-    }, []);
+  const act = async (m: TeamMember, run: () => Promise<unknown>, done: string) => {
+    setBusy(m.id);
+    try {
+      await run();
+      toast.success(done);
+      load();
+    } catch (error) {
+      toast.error(teamError(error, "Something went wrong"));
+    } finally {
+      setBusy(null);
+    }
+  };
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setIsSubmitting(true);
-        try {
-            if (currentAffiliator) {
-                await affiliatorService.updateAffiliator(currentAffiliator.id, {
-                    name: formData.name,
-                    phone: formData.phone,
-                });
-                toast.success("Affiliator updated successfully");
-            } else {
-                await affiliatorService.createAffiliator(formData);
-                toast.success("Affiliator created successfully");
-            }
-            setIsDialogOpen(false);
-            fetchAffiliators();
-            resetForm();
-        } catch (error) {
-            toast.error(currentAffiliator ? "Failed to update affiliator" : "Failed to create affiliator");
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
+  const deleteForGood = async (m: TeamMember) => {
+    setBusy(m.id);
+    try {
+      await teamService.requestDeleteCode(m.id);
+      const otp = window.prompt(`We sent a code to your phone. Type it to delete ${m.name} for good:`)?.trim();
+      if (!otp) return;
+      await teamService.deleteWithCode(m.id, otp);
+      toast.success("Deleted for good");
+      load();
+    } catch (error) {
+      toast.error(teamError(error, "Couldn't delete"));
+    } finally {
+      setBusy(null);
+    }
+  };
 
-    const handleDelete = async () => {
-        if (!currentAffiliator) return;
-        setIsSubmitting(true);
-        try {
-            await affiliatorService.deleteAffiliator(currentAffiliator.id);
-            toast.success("Affiliator deleted successfully");
-            setIsDeleteDialogOpen(false);
-            fetchAffiliators();
-        } catch (error) {
-            toast.error("Failed to delete affiliator");
-        } finally {
-            setIsSubmitting(false);
-            setCurrentAffiliator(null);
-        }
-    };
+  const showOrders = async (m: TeamMember) => {
+    setOrders({ member: m, list: null });
+    try {
+      setOrders({ member: m, list: await teamService.orders(m.id) });
+    } catch {
+      setOrders({ member: m, list: [] });
+    }
+  };
 
-    const resetForm = () => {
-        setFormData({ name: "", email: "", phone: "" });
-        setCurrentAffiliator(null);
-    };
+  const permissionLabel = (key: string) => permissions.find((p) => p.key === key)?.label ?? key;
+  const chefs = (members ?? []).filter((m) => m.teamRole === "CHEF").length;
 
-    const openEditDialog = (affiliator: Affiliator) => {
-        setCurrentAffiliator(affiliator);
-        setFormData({
-            name: affiliator.name,
-            email: affiliator.email,
-            phone: affiliator.phone || ""
-        });
-        setIsDialogOpen(true);
-    };
-
-    const openDeleteDialog = (affiliator: Affiliator) => {
-        setCurrentAffiliator(affiliator);
-        setIsDeleteDialogOpen(true);
-    };
-
-    const columns: ColumnDef<Affiliator>[] = [
-        {
-            accessorKey: "name",
-            header: "Name",
-        },
-        {
-            accessorKey: "phone",
-            header: "Phone",
-            cell: ({ row }: { row: any }) => row.original.phone || "N/A",
-        },
-        user?.role === "ADMIN" ? {
-            accessorKey: "restaurant.name",
-            header: "Restaurant",
-            cell: ({ row }: { row: any }) => row.original.restaurant?.name || "N/A",
-        } : null,
-        {
-            accessorKey: "createdAt",
-            header: "Created At",
-            cell: ({ row }: { row: any }) => {
-                try {
-                    return format(new Date(row.original.createdAt), "PPP");
-                } catch {
-                    return "Invalid Date";
-                }
-            },
-        },
-        {
-            id: "actions",
-            cell: ({ row }: { row: any }) => {
-                const affiliator = row.original;
-                return (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                                <span className="sr-only">Open menu</span>
-                                <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => {
-                                setCurrentAffiliator(affiliator);
-                                fetchAffiliatorOrders(affiliator.id);
-                            }}>
-                                <ShoppingBag className="mr-2 h-4 w-4" /> View Orders
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openEditDialog(affiliator)}>
-                                <Pencil className="mr-2 h-4 w-4" /> Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                                onClick={() => openDeleteDialog(affiliator)}
-                                className="text-red-600 focus:text-red-600"
-                            >
-                                <Trash className="mr-2 h-4 w-4" /> Delete
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                );
-            },
-            size: 50,
-        },
-    ].filter(Boolean) as ColumnDef<Affiliator>[];
-
-    return (
-        <div className="p-6 space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h2 className="text-2xl font-bold tracking-tight text-gray-900">Affiliators</h2>
-                    <p className="text-sm text-gray-500 mt-1">Manage your associates here.</p>
-                </div>
-                <Button onClick={() => { resetForm(); setIsDialogOpen(true); }} className="bg-green-700 hover:bg-green-600">
-                    Add Affiliator
-                </Button>
-            </div>
-
-            <div className="bg-white rounded-lg border shadow-sm">
-                <DataTable
-                    columns={columns}
-                    data={data}
-                    isLoading={loading}
-                    showSearch
-                    searchKey="name"
-                    searchPlaceholder="Search by name..."
-                />
-            </div>
-
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>{currentAffiliator ? "Edit Affiliator" : "Add Affiliator"}</DialogTitle>
-                    </DialogHeader>
-                    <form onSubmit={handleSubmit} className="space-y-4 pt-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="name">Name</Label>
-                            <Input
-                                id="name"
-                                value={formData.name}
-                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                required
-                                placeholder="John Doe"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="phone">Phone Number</Label>
-                            <Input
-                                id="phone"
-                                value={formData.phone}
-                                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                                placeholder="+250 780 000 000"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input
-                                id="email"
-                                type="email"
-                                value={formData.email}
-                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                required={!formData.phone}
-                                disabled={!!currentAffiliator}
-                                placeholder="john.doe@example.com"
-                                className={currentAffiliator ? "bg-gray-100" : ""}
-                            />
-                            {currentAffiliator && (
-                                <p className="text-xs text-muted-foreground">Email cannot be changed.</p>
-                            )}
-                            {!formData.phone && !currentAffiliator && (
-                                <p className="text-xs text-orange-600">Email is required if phone is not provided.</p>
-                            )}
-                        </div>
-                        <DialogFooter className="pt-4">
-                            <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                                Cancel
-                            </Button>
-                            <Button type="submit" disabled={isSubmitting} className="bg-green-700 hover:bg-green-600">
-                                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                {currentAffiliator ? "Save Changes" : "Create Affiliator"}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
-
-            <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete the affiliator
-                            <span className="font-semibold text-gray-900"> {currentAffiliator?.name}</span>.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel disabled={isSubmitting}>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={handleDelete}
-                            className="bg-red-600 hover:bg-red-700 text-white focus:ring-red-600"
-                            disabled={isSubmitting}
-                        >
-                            {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Delete"}
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-
-            <Dialog open={isOrdersDialogOpen} onOpenChange={setIsOrdersDialogOpen}>
-                <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle>Orders for {currentAffiliator?.name}</DialogTitle>
-                    </DialogHeader>
-                    <div className="py-4">
-                        {isLoadingOrders ? (
-                            <div className="flex justify-center p-8">
-                                <Loader2 className="h-8 w-8 animate-spin text-green-700" />
-                            </div>
-                        ) : selectedAffiliatorOrders.length === 0 ? (
-                            <div className="text-center p-8 text-gray-500">
-                                No orders found for this affiliator.
-                            </div>
-                        ) : (
-                            <div className="border rounded-lg overflow-hidden">
-                                <table className="w-full text-sm text-left">
-                                    <thead className="bg-gray-50 text-gray-700 font-medium border-b">
-                                        <tr>
-                                            <th className="px-4 py-3">Order #</th>
-                                            <th className="px-4 py-3">Amount</th>
-                                            <th className="px-4 py-3">Status</th>
-                                            <th className="px-4 py-3">Date</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y">
-                                        {selectedAffiliatorOrders.map((order) => (
-                                            <tr key={order.id} className="hover:bg-gray-50">
-                                                <td className="px-4 py-3 font-medium">{order.orderNumber}</td>
-                                                <td className="px-4 py-3">{order.totalAmount.toLocaleString()} RWF</td>
-                                                <td className="px-4 py-3">
-                                                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${order.status === 'COMPLETED' ? 'bg-green-100 text-green-700' :
-                                                        order.status === 'PENDING' ? 'bg-yellow-100 text-yellow-700' :
-                                                            'bg-gray-100 text-gray-700'
-                                                        }`}>
-                                                        {order.status}
-                                                    </span>
-                                                </td>
-                                                <td className="px-4 py-3">{format(new Date(order.createdAt), "PP")}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </div>
-                </DialogContent>
-            </Dialog>
+  return (
+    <div className="flex flex-col gap-5 p-4 sm:p-6">
+      <section className="flex flex-col gap-4 rounded-2xl bg-[#0B2E1F] p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-7">
+        <div>
+          <p className="m-0 text-[12px] font-bold uppercase tracking-[1.4px] text-[#7CF2A6]">Your team</p>
+          <p className="m-0 mt-1 text-[22px] font-bold">
+            {members === null ? "…" : `${members.length - chefs} affiliator${members.length - chefs === 1 ? "" : "s"} · ${chefs} chef${chefs === 1 ? "" : "s"}`}
+          </p>
+          <p className="m-0 mt-1 text-[14px] text-[#C9DCD0]">
+            People who order for your business. You choose what each one may do; their login goes to their phone by SMS.
+          </p>
         </div>
-    );
+        <Button onClick={() => setAdding(true)} className="h-11 bg-[#00A43A] px-5 text-white hover:bg-[#007A35]">
+          <Plus className="mr-2 h-4 w-4" /> Add a member
+        </Button>
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-[#DCE6DF] bg-white">
+        <div className="flex gap-1.5 border-b border-[#EEF3EF] p-3">
+          {[
+            { key: false, label: "Team" },
+            { key: true, label: "Trash" },
+          ].map((t) => (
+            <button
+              key={t.label}
+              type="button"
+              onClick={() => setTrash(t.key)}
+              className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-[13px] font-semibold ${
+                trash === t.key ? "border-[#007A35] bg-[#007A35] text-white" : "border-[#DCE6DF] text-[#0B2E1F] hover:border-[#00A43A]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {members === null ? (
+          <div className="flex items-center justify-center gap-2 p-10 text-[#4A6358]">
+            <Loader2 className="h-5 w-5 animate-spin" /> Loading…
+          </div>
+        ) : !members.length ? (
+          <p className="m-0 p-10 text-center text-sm text-[#4A6358]">
+            {trash ? "The trash is empty." : "No team members yet. Add an affiliator or a chef."}
+          </p>
+        ) : (
+          <ul className="m-0 list-none divide-y divide-[#EEF3EF] p-0">
+            {members.map((m) => {
+              const Icon = m.teamRole === "CHEF" ? ChefHat : UserRound;
+              return (
+                <li key={m.id} className="flex items-start gap-3 px-4 py-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EEF3EF] text-[#007A35]">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[15px] font-semibold text-[#0B2E1F]">{m.name}</span>
+                      <span className="rounded-full bg-[#EEF3EF] px-2 py-0.5 text-[11px] font-semibold text-[#0B2E1F]">{TEAM_ROLE_LABEL[m.teamRole] ?? "Affiliator"}</span>
+                      {m.status === "INACTIVE" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Paused</span>}
+                    </div>
+                    <p className="m-0 text-[13px] text-[#4A6358]">
+                      {[m.phone, m.email].filter(Boolean).join(" · ")} · added {format(new Date(m.createdAt), "dd MMM yyyy")} · {m._count?.orders ?? 0} orders
+                    </p>
+                    <p className="m-0 mt-1 text-[12px] text-[#4A6358]">
+                      {m.permissions.length ? `May: ${m.permissions.map(permissionLabel).join(", ")}` : "No permissions: can only look at products"}
+                    </p>
+                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" className="h-8 w-8 p-0" disabled={busy === m.id} aria-label={`Actions for ${m.name}`}>
+                        {busy === m.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {trash ? (
+                        <>
+                          <DropdownMenuItem onClick={() => act(m, () => teamService.restore(m.id), "Restored")}>Restore</DropdownMenuItem>
+                          <DropdownMenuItem className="text-red-600" onClick={() => deleteForGood(m)}>
+                            Delete for good
+                          </DropdownMenuItem>
+                        </>
+                      ) : (
+                        <>
+                          <DropdownMenuItem onClick={() => setEditing(m)}>Role and permissions</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => showOrders(m)}>Their orders</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => act(m, () => teamService.resendLogin(m.id), "A new login was sent by SMS")}>
+                            Send login again
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              act(m, () => teamService.setStatus(m.id, m.status === "ACTIVE" ? "INACTIVE" : "ACTIVE"), m.status === "ACTIVE" ? "Paused" : "Active again")
+                            }
+                          >
+                            {m.status === "ACTIVE" ? "Pause (can't log in)" : "Activate"}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-red-600" onClick={() => act(m, () => teamService.trash(m.id), "Moved to the trash")}>
+                            Move to trash
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <MemberDialog open={adding || !!editing} member={editing} permissions={permissions} onClose={() => { setAdding(false); setEditing(null); }} onSaved={load} />
+
+      <Dialog open={!!orders} onOpenChange={(o) => !o && setOrders(null)}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Orders placed by {orders?.member.name}</DialogTitle>
+          </DialogHeader>
+          {orders?.list === null ? (
+            <div className="flex items-center gap-2 text-sm text-gray-600">
+              <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+            </div>
+          ) : !orders?.list?.length ? (
+            <p className="text-sm text-gray-600">No orders yet.</p>
+          ) : (
+            <ul className="divide-y text-sm">
+              {orders.list.map((o) => (
+                <li key={o.id} className="flex justify-between gap-3 py-2">
+                  <span>
+                    {o.orderNumber ?? o.id.slice(0, 8)} · {format(new Date(o.createdAt), "dd MMM yyyy")}
+                  </span>
+                  <span className="text-gray-600">
+                    {Math.round(o.totalAmount).toLocaleString()} RWF · {o.status.toLowerCase()}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }
