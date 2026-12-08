@@ -33,13 +33,12 @@ export function QuickReplyChips({
   responseType = "message",
   onSelect,
 }: QuickReplyChipsProps) {
-  // Use backend suggestions if provided, otherwise use defaults
+  // If suggestions explicitly provided (even if empty), use them
+  // If undefined, use defaults based on responseType
   const chips =
-    suggestions && suggestions.length > 0
+    suggestions !== undefined
       ? suggestions
-      : suggestions?.length === 0
-        ? []
-        : DEFAULT_SUGGESTIONS[responseType] || DEFAULT_SUGGESTIONS.message;
+      : DEFAULT_SUGGESTIONS[responseType] || DEFAULT_SUGGESTIONS.message;
 
   // Limit to 4 chips max
   const displayChips = chips.slice(0, 4);

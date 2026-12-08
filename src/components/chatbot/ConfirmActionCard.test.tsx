@@ -5,20 +5,18 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { ConfirmActionCard } from "./ConfirmActionCard";
-import { ChatbotProvider } from "./ChatbotProvider";
+
+// Create a hoisted mock that can be mutated
+const mockChatbotContext = vi.hoisted(() => ({
+  confirmProposal: vi.fn().mockResolvedValue({ success: true }),
+  cancelProposal: vi.fn(),
+  status: "awaitingConfirm" as const,
+}));
 
 // Mock the chatbot context
-vi.mock("./ChatbotProvider", async () => {
-  const actual = await vi.importActual("./ChatbotProvider");
-  return {
-    ...actual,
-    useChatbot: () => ({
-      confirmProposal: vi.fn().mockResolvedValue({ success: true }),
-      cancelProposal: vi.fn(),
-      status: "awaitingConfirm",
-    }),
-  };
-});
+vi.mock("./ChatbotProvider", () => ({
+  useChatbot: () => mockChatbotContext,
+}));
 
 describe("ConfirmActionCard", () => {
   const mockProposal = {
@@ -32,6 +30,11 @@ describe("ConfirmActionCard", () => {
     },
     expiresAt: new Date(Date.now() + 10 * 60 * 1000), // 10 minutes from now
   };
+
+  beforeEach(() => {
+    // Reset to default status before each test
+    mockChatbotContext.status = "awaitingConfirm";
+  });
 
   it("should render proposal summary and parameters", () => {
     render(<ConfirmActionCard proposal={mockProposal} />);
@@ -75,10 +78,12 @@ describe("ConfirmActionCard", () => {
   });
 
   it("should disable buttons during processing", () => {
-    // This test verifies the disabled state when status is "confirming"
-    // The component should read status from context and disable accordingly
-    // Since we can't easily override the mock mid-test, we skip this test
-    // Manual verification: Set status to "confirming" in ChatbotProvider and check UI
-    expect(true).toBe(true); // Placeholder - manual verification required
+    // Set status to confirming
+    mockChatbotContext.status = "confirming";
+
+    render(<ConfirmActionCard proposal={mockProposal} />);
+
+    const confirmButton = screen.getByRole("button", { name: /Confirming/i });
+    expect(confirmButton).toBeDisabled();
   });
 });
