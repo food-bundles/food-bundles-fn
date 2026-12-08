@@ -44,9 +44,9 @@ export function ClarificationCard({ clarification }: ClarificationCardProps) {
   };
 
   return (
-    <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+    <div className="p-4 bg-[#FFF4DB] dark:bg-[#0A4F38]/20 border border-[#FFF4DB] dark:border-[#0A4F38] rounded-[16px]">
       <div className="flex items-start gap-2 mb-3">
-        <HelpCircle className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+        <HelpCircle className="w-5 h-5 text-[#0F6B4C] dark:text-[#E6F2EC] flex-shrink-0 mt-0.5" />
         <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
           {clarification.question}
         </p>
@@ -68,7 +68,7 @@ export function ClarificationCard({ clarification }: ClarificationCardProps) {
                   checked={selectedOption === option}
                   onChange={(e) => setSelectedOption(e.target.value)}
                   disabled={isProcessing}
-                  className="text-blue-600 focus:ring-blue-500"
+                  className="text-[#0F6B4C] focus:ring-[#0F6B4C]"
                 />
                 <span className="text-sm text-gray-900 dark:text-gray-100">
                   {option}
@@ -88,7 +88,7 @@ export function ClarificationCard({ clarification }: ClarificationCardProps) {
             placeholder="Type your answer..."
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg text-sm
                        bg-white dark:bg-gray-800 
-                       focus:outline-none focus:ring-2 focus:ring-blue-500
+                       focus:outline-none focus:ring-2 focus:ring-[#0F6B4C]
                        disabled:opacity-50"
             autoFocus
           />
@@ -109,7 +109,7 @@ export function ClarificationCard({ clarification }: ClarificationCardProps) {
             disabled={
               isProcessing || (!hasOptions ? !freeText.trim() : !selectedOption)
             }
-            className="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
+            className="px-4 py-2 text-sm bg-[#0F6B4C] hover:bg-[#0A4F38] text-white rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
           >
             {isProcessing ? (
               <>
