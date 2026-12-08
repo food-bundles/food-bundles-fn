@@ -805,9 +805,17 @@ export default function DepositsManagementPage() {
     if (value.trim() === "") {
       setFilteredRestaurants(restaurants);
     } else {
-      const filtered = restaurants.filter(restaurant => 
-        restaurant.name.toLowerCase().includes(value.toLowerCase())
-      );
+      // Name, email or phone (a phone in any form: 0788…, +250788…, 788…)
+      const text = value.trim().toLowerCase();
+      const digits = text.replace(/\D/g, "").replace(/^250/, "").replace(/^0/, "");
+      const filtered = restaurants.filter((restaurant) => {
+        const phone = String(restaurant.phone ?? "").replace(/\D/g, "");
+        return (
+          String(restaurant.name ?? "").toLowerCase().includes(text) ||
+          String(restaurant.email ?? "").toLowerCase().includes(text) ||
+          (digits.length >= 3 && phone.includes(digits))
+        );
+      });
       setFilteredRestaurants(filtered);
     }
   };
@@ -1703,14 +1711,14 @@ export default function DepositsManagementPage() {
                       onValueChange={(value) => setSelectedRestaurantId(value)}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Search and select restaurant..." />
+                        <SelectValue placeholder="Search by name, email or phone…" />
                       </SelectTrigger>
                       <SelectContent className="max-h-[200px] overflow-hidden">
                         <div className="sticky top-0 bg-white z-50 p-2 border-b border-gray-50">
                           <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                             <Input
-                              placeholder="Type to search..."
+                              placeholder="Name, email or phone"
                               className="h-10 pl-10 bg-gray-50 border-none rounded-lg text-sm"
                               value={depositSearchQuery}
                               onChange={(e) =>
@@ -1728,7 +1736,12 @@ export default function DepositsManagementPage() {
                               value={res.id}
                               className="hover:text-green-600 hover:bg-green-50"
                             >
-                              {res.name}
+                              <span className="flex flex-col">
+                                <span>{res.name}</span>
+                                {(res.email || res.phone) && (
+                                  <span className="text-[11px] text-gray-500">{[res.email, res.phone].filter(Boolean).join(" · ")}</span>
+                                )}
+                              </span>
                             </SelectItem>
                           ))}
                         </div>
