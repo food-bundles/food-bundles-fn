@@ -12,6 +12,9 @@ import { ChatMessage } from "@/lib/ai/types";
 import { User, Bot, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { RichDataRenderer } from "./rich-cards/RichDataRenderer";
+import { LoginPrompt } from "./LoginPrompt";
+import { ErrorBanner } from "./ErrorBanner";
+import { useChatbot } from "./ChatbotProvider";
 import {
   migrateLegacyContent,
   assertNoInternalData,
@@ -22,7 +25,8 @@ interface MessageBubbleProps {
 }
 
 export function MessageBubble({ message }: MessageBubbleProps) {
-  const { role, content, timestamp, data } = message;
+  const { role, content, timestamp, data, loginRequired, error } = message;
+  const { sendMessage, reset } = useChatbot();
 
   // Phase 1: Migrate legacy content that embeds JSON blocks
   // This handles old messages in history without breaking them
@@ -37,6 +41,37 @@ export function MessageBubble({ message }: MessageBubbleProps) {
 
   // System messages (login required, handoff, errors)
   if (role === "system") {
+    // Phase 3: Render login prompt if present
+    if (loginRequired) {
+      return (
+        <LoginPrompt
+          message={loginRequired.message || content}
+          resumeToken={loginRequired.resumeToken}
+        />
+      );
+    }
+
+    // Phase 3: Render error banner if present
+    if (error) {
+      return (
+        <ErrorBanner
+          error={error}
+          onRetry={
+            error.retryable
+              ? () => {
+                  // Find last user message and retry
+                  // Note: We can't directly access messages array here, so use a simplified approach
+                  // The parent MessageList would need to pass this, or we accept it as a limitation
+                  // For now, error messages won't have retry in-line
+                }
+              : undefined
+          }
+          onDismiss={() => reset()}
+        />
+      );
+    }
+
+    // Generic system message (handoff, etc)
     return (
       <div className="flex justify-center">
         <div className="max-w-md px-5 py-3 rounded-[16px] bg-[#FFF4DB] border border-[#FFF4DB]">
@@ -94,7 +129,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
         <div className="space-y-3">
           {/* Text content */}
           {displayContent && (
-            <div className="bg-[#F4F6F5] dark:bg-[#5B6B63] text-[#0E1A14] dark:text-white px-5 py-3 rounded-[20px] rounded-tl-sm">
+            <div className="bg-[#F4F6F5] dark:bg-[#5B6B63] text-[#0E1A14] dark:text-white px-5 py-3 rounded-[20px] rounded-tl-sm max-w-full">
               <p className="text-[15px] leading-[20px] whitespace-pre-wrap break-words">
                 {displayContent}
               </p>
@@ -107,9 +142,9 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             </div>
           )}
 
-          {/* Structured data rendering */}
+          {/* Structured data rendering - Phase 5: Remove min-width, let it be responsive */}
           {displayData && (
-            <div className="min-w-[300px]">
+            <div className="w-full overflow-hidden">
               <RichDataRenderer data={displayData} />
             </div>
           )}

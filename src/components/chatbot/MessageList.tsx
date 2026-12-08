@@ -65,9 +65,9 @@ export function MessageList() {
     >
       {isEmpty && (
         <div className="flex flex-col items-center justify-center h-full text-center px-6">
-          <div className="w-16 h-16 mb-4 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+          <div className="w-16 h-16 mb-4 rounded-full bg-[#E6F2EC] dark:bg-[#0A4F38] flex items-center justify-center">
             <svg
-              className="w-8 h-8 text-blue-600 dark:text-blue-400"
+              className="w-8 h-8 text-[#0F6B4C] dark:text-[#E6F2EC]"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -104,30 +104,7 @@ export function MessageList() {
         <ConfirmActionCard proposal={currentProposal} />
       )}
 
-      {/* Login required */}
-      {loginRequired && (
-        <LoginPrompt
-          message={loginRequired.message}
-          resumeToken={loginRequired.resumeToken}
-        />
-      )}
-
-      {/* Error banner */}
-      {error && status === "error" && (
-        <ErrorBanner
-          error={error}
-          onRetry={() => {
-            // Retry with last user message
-            const lastUserMessage = messages
-              .filter((m) => m.role === "user")
-              .pop();
-            if (lastUserMessage) {
-              sendMessage(lastUserMessage.content);
-            }
-          }}
-          onDismiss={() => reset()}
-        />
-      )}
+      {/* Phase 3: Removed duplicate login/error renders - they're already in message stream */}
 
       {/* Loading indicator */}
       {isLoading && (
