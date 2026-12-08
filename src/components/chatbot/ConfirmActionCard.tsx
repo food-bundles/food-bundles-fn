@@ -11,6 +11,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useChatbot } from "./ChatbotProvider";
 import { CheckCircle, XCircle, Clock, Loader2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import "@/styles/chatbot-tokens.css";
 
 interface ConfirmActionCardProps {
   proposal: {
@@ -65,44 +66,88 @@ export function ConfirmActionCard({ proposal }: ConfirmActionCardProps) {
 
   // Color coding based on time remaining
   const getTimerColor = () => {
-    if (isExpired) return "text-[#B42318]";
+    if (isExpired) return "var(--chatbot-danger)";
 
     const now = new Date();
     const expiresAt = new Date(proposal.expiresAt);
     const minutesRemaining = (expiresAt.getTime() - now.getTime()) / 1000 / 60;
 
-    if (minutesRemaining < 2) return "text-[#B42318]";
-    if (minutesRemaining < 5) return "text-[#0E1A14] dark:text-white";
-    return "text-[#0F6B4C]";
+    if (minutesRemaining < 2) return "var(--chatbot-danger)";
+    if (minutesRemaining < 5) return "var(--chatbot-ink)";
+    return "var(--chatbot-brand-green)";
   };
 
   return (
-    <div className="p-5 bg-[#E6F2EC] dark:bg-[#0A4F38]/30 border border-[#0F6B4C]/20 dark:border-[#0F6B4C] rounded-[20px]">
+    <div
+      className="p-5 border rounded-[var(--chatbot-radius-20)]"
+      style={{
+        backgroundColor: "var(--chatbot-green-tint)",
+        borderColor: "var(--chatbot-brand-green)",
+      }}
+    >
       <div className="mb-4">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-[17px] font-semibold text-[#0E1A14] dark:text-white flex items-center gap-2">
-            <CheckCircle className="w-5 h-5 text-[#0F6B4C]" strokeWidth={2} />
+          <h3
+            className="font-semibold flex items-center gap-2"
+            style={{
+              fontSize: "var(--chatbot-text-17)",
+              color: "var(--chatbot-ink)",
+            }}
+          >
+            <CheckCircle
+              className="w-5 h-5"
+              strokeWidth={2}
+              style={{ color: "var(--chatbot-brand-green)" }}
+            />
             Confirm Action
           </h3>
           <div
-            className={`flex items-center gap-1.5 text-[13px] font-medium ${getTimerColor()}`}
+            className="flex items-center gap-1.5 font-medium"
+            style={{
+              fontSize: "var(--chatbot-text-13)",
+              color: getTimerColor(),
+            }}
           >
             <Clock className="w-4 h-4" strokeWidth={2} />
             <span>{timeRemaining}</span>
           </div>
         </div>
 
-        <div className="text-[15px] text-[#0E1A14] dark:text-white mb-3">
+        <div
+          className="mb-3"
+          style={{
+            fontSize: "var(--chatbot-text-15)",
+            color: "var(--chatbot-ink)",
+          }}
+        >
           <p className="mb-3">{proposal.summary}</p>
           {proposal.params && Object.keys(proposal.params).length > 0 && (
-            <div className="mt-3 bg-white dark:bg-[#0E1A14]/50 rounded-[12px] p-3">
-              <p className="text-[13px] text-[#5B6B63] mb-2 font-medium">
+            <div
+              className="mt-3 rounded-[var(--chatbot-radius-12)] p-3"
+              style={{ backgroundColor: "var(--chatbot-surface)" }}
+            >
+              <p
+                className="mb-2 font-medium"
+                style={{
+                  fontSize: "var(--chatbot-text-13)",
+                  color: "var(--chatbot-muted)",
+                }}
+              >
                 Parameters:
               </p>
               {Object.entries(proposal.params).map(([key, value]) => (
-                <div key={key} className="flex gap-2 text-[13px]">
-                  <span className="font-medium text-[#5B6B63]">{key}:</span>
-                  <span className="text-[#0E1A14] dark:text-white">
+                <div
+                  key={key}
+                  className="flex gap-2"
+                  style={{ fontSize: "var(--chatbot-text-13)" }}
+                >
+                  <span
+                    className="font-medium"
+                    style={{ color: "var(--chatbot-muted)" }}
+                  >
+                    {key}:
+                  </span>
+                  <span style={{ color: "var(--chatbot-ink)" }}>
                     {typeof value === "object"
                       ? JSON.stringify(value)
                       : String(value)}
@@ -114,8 +159,20 @@ export function ConfirmActionCard({ proposal }: ConfirmActionCardProps) {
         </div>
 
         {isExpired && (
-          <div className="bg-[#FFF4DB] border border-[#B42318]/20 rounded-[12px] p-3 mb-3">
-            <p className="text-[13px] text-[#B42318] font-medium">
+          <div
+            className="border rounded-[var(--chatbot-radius-12)] p-3 mb-3"
+            style={{
+              backgroundColor: "var(--chatbot-amber-tint)",
+              borderColor: "var(--chatbot-danger)",
+            }}
+          >
+            <p
+              className="font-medium"
+              style={{
+                fontSize: "var(--chatbot-text-13)",
+                color: "var(--chatbot-danger)",
+              }}
+            >
               This action has expired. Please try again.
             </p>
           </div>
@@ -126,7 +183,24 @@ export function ConfirmActionCard({ proposal }: ConfirmActionCardProps) {
         <button
           onClick={handleCancel}
           disabled={isProcessing}
-          className="h-[44px] px-5 text-[15px] font-medium text-[#0E1A14] dark:text-white hover:bg-white/50 dark:hover:bg-[#0A4F38]/50 rounded-[16px] transition-colors disabled:opacity-50 flex items-center gap-2 border border-transparent hover:border-gray-200"
+          className="px-5 rounded-[var(--chatbot-radius-16)] transition-colors flex items-center gap-2 border border-transparent"
+          style={{
+            height: "var(--chatbot-tap-min)",
+            fontSize: "var(--chatbot-text-15)",
+            color: "var(--chatbot-ink)",
+            opacity: isProcessing ? 0.5 : 1,
+          }}
+          onMouseEnter={(e) => {
+            if (!isProcessing) {
+              e.currentTarget.style.backgroundColor =
+                "rgba(255, 255, 255, 0.5)";
+              e.currentTarget.style.borderColor = "#e5e7eb";
+            }
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.backgroundColor = "transparent";
+            e.currentTarget.style.borderColor = "transparent";
+          }}
           type="button"
         >
           <XCircle className="w-5 h-5" strokeWidth={2} />
@@ -135,7 +209,29 @@ export function ConfirmActionCard({ proposal }: ConfirmActionCardProps) {
         <button
           onClick={handleConfirm}
           disabled={isProcessing || isExpired}
-          className="h-[56px] px-6 text-[17px] font-semibold bg-[#0F6B4C] hover:bg-[#0A4F38] text-white rounded-[16px] transition-colors disabled:opacity-50 disabled:bg-[#5B6B63] flex items-center gap-2"
+          className="px-6 text-white font-semibold rounded-[var(--chatbot-radius-16)] transition-colors flex items-center gap-2"
+          style={{
+            height: "var(--chatbot-button-primary)",
+            fontSize: "var(--chatbot-text-17)",
+            backgroundColor:
+              isProcessing || isExpired
+                ? "var(--chatbot-muted)"
+                : "var(--chatbot-brand-green)",
+            opacity: isProcessing || isExpired ? 0.5 : 1,
+            cursor: isProcessing || isExpired ? "not-allowed" : "pointer",
+          }}
+          onMouseEnter={(e) => {
+            if (!isProcessing && !isExpired) {
+              e.currentTarget.style.backgroundColor =
+                "var(--chatbot-green-dark)";
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (!isProcessing && !isExpired) {
+              e.currentTarget.style.backgroundColor =
+                "var(--chatbot-brand-green)";
+            }
+          }}
           type="button"
         >
           {isProcessing ? (

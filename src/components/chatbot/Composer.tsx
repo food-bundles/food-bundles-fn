@@ -10,6 +10,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useChatbot } from "./ChatbotProvider";
 import { Send, Loader2 } from "lucide-react";
+import "@/styles/chatbot-tokens.css";
 
 export function Composer() {
   const { status, sendMessage, loadDraft, setDraft } = useChatbot();
@@ -65,24 +66,20 @@ export function Composer() {
     }
   };
 
-  // Phase 1: Fixed input disabling - remove dead "answering" status
-  // Disable ONLY during active network requests
+  // Phase 5: Fix placeholder - never show "Answer the question above..." when just clarifying
+  // Only disable input during actual network requests
   const isDisabled =
     status === "sending" || status === "confirming" || status === "executing";
 
-  // Phase 1: Dynamic placeholder text for better UX
+  // Dynamic placeholder - simpler and clearer
   const placeholderText =
     status === "sending"
-      ? "Sending your message..."
+      ? "Sending..."
       : status === "confirming"
-        ? "Confirming action..."
+        ? "Confirming..."
         : status === "executing"
-          ? "Executing..."
-          : status === "clarifying"
-            ? "Answer the question above..."
-            : status === "awaitingConfirm"
-              ? "Type a new message or confirm/cancel above..."
-              : "Type your message...";
+          ? "Processing..."
+          : "Type your message...";
 
   const isLoading = status === "sending" || status === "confirming";
 
@@ -104,22 +101,50 @@ export function Composer() {
                      text-sm
                      resize-none
                      max-h-32
-                     focus:outline-none focus:ring-2 focus:ring-[#0F6B4C] focus:border-transparent
                      disabled:opacity-50 disabled:cursor-not-allowed
                      placeholder:text-gray-400 dark:placeholder:text-gray-500"
+          style={{
+            outline: "none",
+          }}
+          onFocus={(e) => {
+            e.currentTarget.style.borderColor = "var(--chatbot-brand-green)";
+            e.currentTarget.style.boxShadow =
+              "0 0 0 2px var(--chatbot-green-tint)";
+          }}
+          onBlur={(e) => {
+            e.currentTarget.style.borderColor = "";
+            e.currentTarget.style.boxShadow = "";
+          }}
           aria-label="Message input"
         />
         {/* Phase 4: Green send button */}
         <button
           type="submit"
           disabled={!message.trim() || isDisabled}
-          className="p-3 
-                     bg-[#0F6B4C] hover:bg-[#0A4F38] 
-                     text-white 
-                     rounded-lg 
-                     transition-colors
-                     disabled:opacity-50 disabled:cursor-not-allowed
-                     focus:outline-none focus:ring-2 focus:ring-[#0F6B4C] focus:ring-offset-2"
+          className="p-3 text-white rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2"
+          style={{
+            backgroundColor:
+              !message.trim() || isDisabled
+                ? "var(--chatbot-muted)"
+                : "var(--chatbot-brand-green)",
+            cursor: !message.trim() || isDisabled ? "not-allowed" : "pointer",
+            opacity: !message.trim() || isDisabled ? 0.5 : 1,
+          }}
+          onMouseEnter={(e) => {
+            if (message.trim() && !isDisabled) {
+              e.currentTarget.style.backgroundColor =
+                "var(--chatbot-green-dark)";
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (message.trim() && !isDisabled) {
+              e.currentTarget.style.backgroundColor =
+                "var(--chatbot-brand-green)";
+            }
+          }}
+          onFocus={(e) => {
+            e.currentTarget.style.outlineColor = "var(--chatbot-brand-green)";
+          }}
           aria-label="Send message"
         >
           {isLoading ? (
@@ -129,7 +154,13 @@ export function Composer() {
           )}
         </button>
       </div>
-      <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+      <p
+        className="mt-2"
+        style={{
+          fontSize: "var(--chatbot-text-12)",
+          color: "var(--chatbot-muted)",
+        }}
+      >
         Press Enter to send, Shift+Enter for new line
       </p>
     </form>

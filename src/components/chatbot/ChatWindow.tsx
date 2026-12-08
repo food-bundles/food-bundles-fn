@@ -12,6 +12,7 @@ import { useChatbot } from "./ChatbotProvider";
 import { X, Minimize2 } from "lucide-react";
 import { MessageList } from "./MessageList";
 import { Composer } from "./Composer";
+import "@/styles/chatbot-tokens.css";
 
 export function ChatWindow() {
   const { isOpen, isEnabled, close } = useChatbot();
@@ -72,21 +73,36 @@ export function ChatWindow() {
           id="chat-header"
           className="flex items-center justify-between 
                      px-4 py-3 
-                     bg-[#0F6B4C] dark:bg-[#0A4F38] 
                      text-white
-                     border-b border-[#0A4F38] dark:border-[#0E1A14]"
+                     border-b"
+          style={{
+            backgroundColor: "var(--chatbot-brand-green)",
+            borderBottomColor: "var(--chatbot-green-dark)",
+          }}
         >
           <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-[#E6F2EC] animate-pulse" />
+            <div
+              className="w-2 h-2 rounded-full animate-pulse"
+              style={{ backgroundColor: "var(--chatbot-green-tint)" }}
+            />
             <h2 className="font-semibold text-sm md:text-base">AI Assistant</h2>
           </div>
 
           <div className="flex items-center gap-1">
             <button
               onClick={close}
-              className="p-2 hover:bg-[#0A4F38] dark:hover:bg-[#0E1A14] 
-                         rounded transition-colors
+              className="p-2 rounded transition-colors
                          focus:outline-none focus:ring-2 focus:ring-white/50"
+              style={{
+                color: "white",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor =
+                  "var(--chatbot-green-dark)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = "transparent";
+              }}
               aria-label="Minimize chat"
               type="button"
             >
@@ -94,9 +110,18 @@ export function ChatWindow() {
             </button>
             <button
               onClick={close}
-              className="p-2 hover:bg-[#0A4F38] dark:hover:bg-[#0E1A14] 
-                         rounded transition-colors
-                         focus:outline-none focus:ring-2 focus:ring-white/50 md:hidden"
+              className="p-2 rounded transition-colors md:hidden
+                         focus:outline-none focus:ring-2 focus:ring-white/50"
+              style={{
+                color: "white",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor =
+                  "var(--chatbot-green-dark)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = "transparent";
+              }}
               aria-label="Close chat"
               type="button"
             >

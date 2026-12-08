@@ -11,6 +11,7 @@
 import React from "react";
 import Image from "next/image";
 import { ShoppingCart, Package } from "lucide-react";
+import "@/styles/chatbot-tokens.css";
 
 interface ProductCardProps {
   product: {
@@ -57,14 +58,14 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
   };
 
   return (
-    <div className="bg-white dark:bg-[#0E1A14] rounded-[20px] border border-gray-200 dark:border-[#5B6B63] overflow-hidden hover:shadow-md transition-shadow">
+    <div className="bg-white dark:bg-[var(--chatbot-ink)] rounded-[var(--chatbot-radius-20)] border border-gray-200 dark:border-[var(--chatbot-muted)] overflow-hidden hover:shadow-md transition-shadow">
       {/* Product Image - Phase 4: Fixed to 4:3 aspect ratio, max 120px, lazy loading */}
       <div
         className="relative w-full"
         style={{ paddingTop: "75%", maxHeight: "120px" }}
       >
         {/* 4:3 aspect ratio = 75% padding */}
-        <div className="absolute inset-0 bg-[#F4F6F5] dark:bg-[#0A4F38]">
+        <div className="absolute inset-0 bg-[var(--chatbot-background)] dark:bg-[var(--chatbot-green-dark)]">
           {productImage ? (
             <Image
               src={productImage}
@@ -88,12 +89,22 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
           <div
             className={`h-full flex items-center justify-center fallback-icon ${productImage ? "hidden" : ""}`}
           >
-            <Package className="w-12 h-12 text-[#5B6B63]" strokeWidth={2} />
+            <Package
+              className="w-12 h-12 text-[var(--chatbot-muted)]"
+              strokeWidth={2}
+            />
           </div>
 
           {/* Discount Badge - Phase 4: Green tint with green-dark text */}
           {discountPercentage && discountPercentage > 0 && (
-            <div className="absolute top-2 right-2 bg-[#E6F2EC] text-[#0A4F38] text-[13px] px-3 py-1.5 rounded-[12px] font-semibold">
+            <div
+              className="absolute top-2 right-2 px-3 py-1.5 rounded-[var(--chatbot-radius-12)] font-semibold"
+              style={{
+                backgroundColor: "var(--chatbot-green-tint)",
+                color: "var(--chatbot-green-dark)",
+                fontSize: "var(--chatbot-text-13)",
+              }}
+            >
               -{discountPercentage}%
             </div>
           )}
@@ -101,7 +112,10 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
           {/* Stock Status */}
           {!inStock && (
             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-              <span className="bg-[#0E1A14] text-white px-4 py-2 rounded-[16px] text-[15px] font-medium">
+              <span
+                className="bg-[var(--chatbot-ink)] text-white px-4 py-2 rounded-[var(--chatbot-radius-16)] font-medium"
+                style={{ fontSize: "var(--chatbot-text-15)" }}
+              >
                 Out of Stock
               </span>
             </div>
@@ -111,7 +125,10 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
 
       {/* Product Info */}
       <div className="p-4">
-        <h4 className="font-semibold text-[17px] leading-[22px] text-[#0E1A14] dark:text-white mb-2 line-clamp-2">
+        <h4
+          className="font-semibold leading-[22px] text-[var(--chatbot-ink)] dark:text-white mb-2 line-clamp-2"
+          style={{ fontSize: "var(--chatbot-text-17)" }}
+        >
           {productName}
         </h4>
 
@@ -120,15 +137,21 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
           {unitPrice && (
             <>
               <span
-                className="text-[20px] font-semibold text-[#0E1A14] dark:text-white"
-                style={{ fontFeatureSettings: '"tnum"' }}
+                className="font-semibold text-[var(--chatbot-ink)] dark:text-white"
+                style={{
+                  fontSize: "var(--chatbot-text-20)",
+                  fontFeatureSettings: '"tnum"',
+                }}
               >
                 {currency} {finalPrice?.toLocaleString()}
               </span>
               {discountPercentage && discountPercentage > 0 && (
                 <span
-                  className="text-[13px] text-[#5B6B63] line-through"
-                  style={{ fontFeatureSettings: '"tnum"' }}
+                  className="text-[var(--chatbot-muted)] line-through"
+                  style={{
+                    fontSize: "var(--chatbot-text-13)",
+                    fontFeatureSettings: '"tnum"',
+                  }}
                 >
                   {currency} {unitPrice.toLocaleString()}
                 </span>
@@ -136,7 +159,10 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
             </>
           )}
         </div>
-        <span className="text-[13px] text-[#5B6B63] block mb-3">
+        <span
+          className="text-[var(--chatbot-muted)] block mb-3"
+          style={{ fontSize: "var(--chatbot-text-13)" }}
+        >
           per {unit}
         </span>
 
@@ -144,7 +170,28 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
         <button
           onClick={handleAddToCart}
           disabled={!inStock || isLoading}
-          className="w-full min-h-[44px] bg-[#0F6B4C] hover:bg-[#0A4F38] disabled:bg-[#5B6B63] disabled:cursor-not-allowed text-white font-semibold text-[17px] rounded-[16px] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+          className="w-full text-white font-semibold rounded-[var(--chatbot-radius-16)] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+          style={{
+            minHeight: "var(--chatbot-tap-min)",
+            fontSize: "var(--chatbot-text-17)",
+            backgroundColor:
+              !inStock || isLoading
+                ? "var(--chatbot-muted)"
+                : "var(--chatbot-brand-green)",
+            cursor: !inStock || isLoading ? "not-allowed" : "pointer",
+          }}
+          onMouseEnter={(e) => {
+            if (inStock && !isLoading) {
+              e.currentTarget.style.backgroundColor =
+                "var(--chatbot-green-dark)";
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (inStock && !isLoading) {
+              e.currentTarget.style.backgroundColor =
+                "var(--chatbot-brand-green)";
+            }
+          }}
           type="button"
         >
           {isLoading ? (
