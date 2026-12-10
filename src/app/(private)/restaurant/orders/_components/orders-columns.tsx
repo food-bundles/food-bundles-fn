@@ -374,7 +374,7 @@ const formatTime = (date: string | Date) =>
 export const ordersColumns = (
   onView: (order: Order) => void,
   onDownload: (order: Order) => void,
-  onReorder: (order: Order) => void,
+  onReorder?: (order: Order) => void,
   actions?: {
     onShare?: (order: Order) => void;
     onSharePaymentLink?: (order: Order) => void;
@@ -599,10 +599,12 @@ export const ordersColumns = (
                 EBM Sales
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={() => onReorder(order)}>
-              <RotateCcw className="h-4 w-4 mr-2" />
-              Reorder
-            </DropdownMenuItem>
+            {onReorder && (
+              <DropdownMenuItem onClick={() => onReorder(order)}>
+                <RotateCcw className="h-4 w-4 mr-2" />
+                Reorder
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={() => onDownload(order)}>
               <Download className="h-4 w-4 mr-2" />
               Download Receipt

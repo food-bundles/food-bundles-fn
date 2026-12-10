@@ -13,6 +13,7 @@ interface WalletCardProps {
   isActive: boolean;
   showDepositForm: boolean;
   onShowDepositForm: () => void;
+  canPrepay?: boolean;
   children?: React.ReactNode;
   holderName?: string;
 }
@@ -22,6 +23,7 @@ export function WalletCard({
   isActive,
   showDepositForm,
   onShowDepositForm,
+  canPrepay = true,
   children,
   holderName,
 }: WalletCardProps) {
@@ -168,7 +170,7 @@ export function WalletCard({
           <RotateCw className="w-3 h-3 mr-1.5" />
           {showBack ? "View Front" : "View Back"}
         </Button>
-        {!showDepositForm && (
+        {canPrepay && !showDepositForm && (
           <Button
             size="sm"
             className="flex-1 bg-green-600 hover:bg-green-700 text-white"

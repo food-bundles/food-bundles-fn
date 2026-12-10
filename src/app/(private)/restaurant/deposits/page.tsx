@@ -7,6 +7,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useWallet } from "@/app/contexts/WalletContext";
 import { useWalletWebSocket } from "@/hooks/useWalletWebSocket";
 import { useAuth } from "@/app/contexts/auth-context";
+import { canTeam } from "@/lib/team-permissions";
 import { toast } from "sonner";
 import { walletService } from "@/app/services/walletService";
 import { WalletCard } from "./_components/WalletCard";
@@ -296,6 +297,7 @@ export default function DepositsPage() {
           isActive={wallet?.isActive || false}
           showDepositForm={showDepositForm}
           onShowDepositForm={() => setShowDepositForm(true)}
+          canPrepay={canTeam(user, "wallet.pay")}
           holderName={user?.name}
         >
           <DepositForm
