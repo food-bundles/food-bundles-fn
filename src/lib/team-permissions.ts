@@ -47,3 +47,20 @@ export function canSeeNav(user: TeamUser | null | undefined, href: string): bool
 
   return true;
 }
+
+/** The pages of a section a team member may open: the sidebar's rule, plus checkout (placing orders) */
+export function canOpenPath(user: TeamUser | null | undefined, pathname: string): boolean {
+  if (!isTeamMember(user)) return true;
+  if (pathname === "/restaurant" || pathname === "/restaurant/") return canSeeNav(user, "/restaurant");
+  const section = pathname.split("/").slice(0, 3).join("/");
+  if (section === "/restaurant/checkout") return canTeam(user, "orders.place");
+  return canSeeNav(user, section);
+}
+
+/** Where a team member lands when a page isn't theirs: the first page they may use */
+export function firstAllowedPage(user: TeamUser | null | undefined): string {
+  for (const href of ["/restaurant", "/restaurant/orders", "/restaurant/deposits", "/restaurant/vouchers"]) {
+    if (canSeeNav(user, href)) return href;
+  }
+  return "/restaurant/help";
+}

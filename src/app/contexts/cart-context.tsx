@@ -16,6 +16,7 @@ import {
 } from "@/app/services/cartService";
 import { useAuth } from "./auth-context";
 import { useCartLiveUpdates } from "@/hooks/useCartLiveUpdates";
+import { canTeam } from "@/lib/team-permissions";
 
 // ── Guest cart ────────────────────────────────────────────────────────────
 // Visitors who are not logged in can still fill a cart. It lives in this
@@ -152,6 +153,12 @@ export function CartProvider({ children }: CartProviderProps) {
       // Only show loading spinner on initial/explicit loads, not background syncs
       if (!silent) setIsLoading(true);
       setError(null);
+
+      // A team member who may not place orders has no cart (nothing to refuse)
+      if (!canTeam(user, "orders.place")) {
+        setCart(null);
+        return;
+      }
 
       // A buyer who just logged in: move what they picked as a visitor first
       if (BUYER_ROLES.includes(user.role)) await mergeGuestCart();

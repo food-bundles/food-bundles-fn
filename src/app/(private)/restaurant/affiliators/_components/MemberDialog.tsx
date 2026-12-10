@@ -59,8 +59,9 @@ export function MemberDialog({
 
   const chooseRole = (r: TeamRole) => {
     setRole(r);
-    // A role carries its permissions: picking one applies its defaults until the owner changes them
-    if (!touched) setAllowed(DEFAULTS[r]);
+    // A role carries its permissions: picking one applies its set; the owner can adjust it after
+    setAllowed(DEFAULTS[r]);
+    setTouched(false);
   };
 
   const toggle = (key: string) => {
