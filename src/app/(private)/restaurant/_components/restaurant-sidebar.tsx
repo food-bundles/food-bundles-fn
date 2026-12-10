@@ -18,6 +18,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { useAuth } from "@/app/contexts/auth-context";
+import { canSeeNav } from "@/lib/team-permissions";
 
 type MenuItem = { icon: LucideIcon; label: string; href: string };
 
@@ -65,11 +66,10 @@ export function RestaurantSidebar({ isOpen, onClose }: RestaurantSidebarProps) {
   const pathname = usePathname();
   const { user } = useAuth();
 
-  // Affiliators don't manage affiliators
-  const groups = menuGroups.map((g) => ({
-    ...g,
-    items: g.items.filter((item) => !(item.href === "/restaurant/affiliators" && user?.role === "AFFILIATOR")),
-  }));
+  // Each member sees only what their role allows; empty groups disappear
+  const groups = menuGroups
+    .map((g) => ({ ...g, items: g.items.filter((item) => canSeeNav(user, item.href)) }))
+    .filter((g) => g.items.length > 0);
 
   return (
     <div

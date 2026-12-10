@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { useOrders } from "@/app/contexts/orderContext";
 import { useAuth } from "@/app/contexts/auth-context";
+import { canTeam } from "@/lib/team-permissions";
 import { DataTable } from "@/components/data-table";
 import { ordersColumns } from "./_components/orders-columns";
 import {
@@ -402,12 +403,14 @@ export default function RestaurantOrdersPage() {
               </h1>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => setCreateOrderOpen(true)}
-                className="px-4 text-[13px] bg-green-600 text-white hover:bg-green-700 cursor-pointer rounded"
-              >
-                Create Order
-              </button>
+              {canTeam(user, "orders.place") && (
+                <button
+                  onClick={() => setCreateOrderOpen(true)}
+                  className="px-4 text-[13px] bg-green-600 text-white hover:bg-green-700 cursor-pointer rounded"
+                >
+                  Create Order
+                </button>
+              )}
               <button
                 onClick={handleExport}
                 className="border-2 px-4 text-[13px] bg-green-700 border-green-500 text-white hover:bg-green-800 cursor-pointer rounded"
@@ -421,12 +424,12 @@ export default function RestaurantOrdersPage() {
             columns={ordersColumns(
               handleViewOrder,
               handleDownload,
-              handleReorder,
+              canTeam(user, "orders.place") ? handleReorder : undefined,
               {
                 onShare: handleShare,
-                onSharePaymentLink: handleSharePaymentLink,
-                onRetryPayment: handleRetryPayment,
-                onEdit: handleEditOrder,
+                onSharePaymentLink: canTeam(user, "orders.place") ? handleSharePaymentLink : undefined,
+                onRetryPayment: canTeam(user, "orders.place") ? handleRetryPayment : undefined,
+                onEdit: canTeam(user, "orders.place") ? handleEditOrder : undefined,
               onEbmSales: handleEbmSales,
               }
             )}

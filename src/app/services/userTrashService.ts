@@ -34,9 +34,11 @@ export const userTrashService = {
     }
   },
 
-  deleteForever: async (type: TrashUserType, id: string) => {
+  /** Removes the person and everything of theirs; returns the server's summary message */
+  deleteForever: async (type: TrashUserType, id: string): Promise<string> => {
     try {
-      await createAxiosClient().delete(`/user-admin/trash/${type}/${id}`);
+      const res = await createAxiosClient().delete(`/user-admin/trash/${type}/${id}`);
+      return res.data?.message ?? "User deleted permanently";
     } catch (error) {
       throw new Error(message(error, "Failed to delete user"));
     }
