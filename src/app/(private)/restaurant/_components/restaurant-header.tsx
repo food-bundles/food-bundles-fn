@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useNotifications } from "@/app/contexts/NotificationContext";
 import { menuGroups, isMenuItemActive } from "./restaurant-sidebar";
+import { canTeam } from "@/lib/team-permissions";
 import { RoleSwitchMenuItems } from "@/components/role-switcher";
 
 interface RestaurantHeaderProps {
@@ -67,8 +68,8 @@ export function RestaurantHeader({ onMenuClick, sidebarOpen }: RestaurantHeaderP
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const pathname = usePathname();
 
-  // The shop page has its own cart summary
-  const showCartIcon = pathname !== "/restaurant";
+  // The shop page has its own cart summary; a member without orders.place gets no cart
+  const showCartIcon = pathname !== "/restaurant" && canTeam(user, "orders.place");
 
   useEffect(() => {
     setIsMounted(true);
