@@ -83,8 +83,7 @@ export default function TrashPage() {
     setPurging(null);
     setBusyId(item.id);
     try {
-      await userTrashService.deleteForever(item.type, item.id);
-      toast.success("User deleted permanently");
+      toast.success(await userTrashService.deleteForever(item.type, item.id));
       setItems((prev) => prev.filter((i) => i.id !== item.id));
     } catch (error) {
       toast.error((error as Error).message);
@@ -200,8 +199,10 @@ export default function TrashPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete permanently?</AlertDialogTitle>
             <AlertDialogDescription>
-              <strong>{purging?.name || purging?.email}</strong> will be removed for good and can&apos;t
-              be restored. Users with orders, payments or other records can only stay in the trash.
+              <strong>{purging?.name || purging?.email}</strong> will be removed for good with everything that
+              belongs to them: all their accounts, orders, submissions, wallet, vouchers and payments. This
+              can&apos;t be undone. Their email and phone become free to sign up again. A staff member&apos;s
+              work (products, approvals…) is kept and handed over to you.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
