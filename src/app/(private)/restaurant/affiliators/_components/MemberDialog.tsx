@@ -59,8 +59,8 @@ export function MemberDialog({
 
   const chooseRole = (r: TeamRole) => {
     setRole(r);
-    // A new member's permissions follow the role until the owner changes them
-    if (!member && !touched) setAllowed(DEFAULTS[r]);
+    // A role carries its permissions: picking one applies its defaults until the owner changes them
+    if (!touched) setAllowed(DEFAULTS[r]);
   };
 
   const toggle = (key: string) => {
@@ -72,9 +72,11 @@ export function MemberDialog({
     setSaving(true);
     try {
       if (member) {
-        // Changing the job never touches what they may do; the owner can add/remove
-        if (role !== member.teamRole) await teamService.setTeamRole(member.id, role);
-        await teamService.setPermissions(member.id, allowed);
+        const roleChanged = role !== member.teamRole;
+        // Changing the job resets permissions to the job's defaults on the server.
+        if (roleChanged) await teamService.setTeamRole(member.id, role);
+        // Send permissions when the owner tuned them, or when the job did not change.
+        if (touched || !roleChanged) await teamService.setPermissions(member.id, allowed);
         toast.success("Saved");
       } else {
         const res = await teamService.create({ name: name.trim(), phone: phone.trim(), email: email.trim() || undefined, teamRole: role, permissions: allowed });
