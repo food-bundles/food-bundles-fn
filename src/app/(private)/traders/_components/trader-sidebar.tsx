@@ -14,6 +14,7 @@ import {
   Settings,
   Handshake,
   NotebookPen,
+  Wallet,
 } from "lucide-react";
 import NotificationsDrawer from "@/app/(private)/restaurant/_components/notificationDrawer";
 import { usePathname } from "next/navigation";
@@ -47,6 +48,11 @@ const menuItems = [
         icon: MdSystemSecurityUpdate,
         label: "Authenticator",
         href: "/traders/settings/authenticator",
+      },
+      {
+        icon: Wallet,
+        label: "My MVend wallet",
+        href: "/traders/settings/mvend-wallet",
       },
     ],
   },

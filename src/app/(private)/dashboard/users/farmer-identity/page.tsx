@@ -20,6 +20,28 @@ const FILTERS = [
   { key: "FAILED", label: "Not accepted by MVend" },
 ];
 
+const KINDS = [
+  { key: "", label: "Everyone" },
+  { key: "FARMER", label: "Farmers" },
+  { key: "CUSTOMER", label: "Restaurants & hotels" },
+  { key: "AFFILIATOR", label: "Chefs & affiliators" },
+  { key: "STAFF", label: "Aggregators & staff" },
+];
+
+const KIND_LABEL: Record<FarmerKycRow["accountKind"], string> = {
+  FARMER: "Farmer",
+  CUSTOMER: "Restaurant / hotel",
+  AFFILIATOR: "Chef / affiliator",
+  STAFF: "Staff",
+};
+
+const WALLET: Record<FarmerKycRow["wallet"], { label: string; className: string }> = {
+  NONE: { label: "No wallet yet", className: "bg-gray-100 text-gray-700" },
+  OPENING: { label: "Being opened", className: "bg-amber-100 text-amber-800" },
+  NEEDS_PIN: { label: "Waiting for PIN", className: "bg-blue-100 text-blue-800" },
+  ACTIVE: { label: "Active", className: "bg-green-100 text-green-800" },
+};
+
 const BADGE: Record<FarmerKycRow["status"], string> = {
   VERIFIED: "bg-green-100 text-green-800",
   SUBMITTED: "bg-amber-100 text-amber-800",
@@ -30,13 +52,16 @@ const BADGE: Record<FarmerKycRow["status"], string> = {
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—");
 
 /**
- * Farmers' identity checks (National ID through MVend). A farmer can be paid only
- * once verified, and only to the MoMo number checked here. MVend's answer verifies
- * them on its own; staff can also verify, or reject a mismatch.
+ * Everyone's identity checks (National ID through MVend) and the individual
+ * wallets MVend opens once verified: farmers, restaurants / hotels, chefs /
+ * affiliators and staff (aggregators). A farmer can be paid only once verified,
+ * and only to the number checked here. MVend's answer verifies them on its own;
+ * staff can also verify, or reject a mismatch.
  */
 export default function FarmerIdentityPage() {
   const { can } = useAdminAccess();
   const canReview = can("farmers", "verify_identity");
+  const [kind, setKind] = useState("");
   const [status, setStatus] = useState("SUBMITTED");
   const [search, setSearch] = useState("");
   const [rows, setRows] = useState<FarmerKycRow[] | null>(null);
@@ -44,13 +69,13 @@ export default function FarmerIdentityPage() {
 
   const load = useCallback(async () => {
     try {
-      const data = await farmerKycService.list({ status: status || undefined, search: search.trim() || undefined, limit: 50 });
+      const data = await farmerKycService.list({ kind: kind || undefined, status: status || undefined, search: search.trim() || undefined, limit: 50 });
       setRows(data.items);
     } catch (error) {
       toast.error(errorMessage(error, "Failed to load identity checks"));
       setRows([]);
     }
-  }, [status, search]);
+  }, [kind, status, search]);
 
   useEffect(() => {
     const t = setTimeout(load, 300);
@@ -60,9 +85,9 @@ export default function FarmerIdentityPage() {
   const review = async (row: FarmerKycRow, decision: "VERIFIED" | "REJECTED") => {
     let reason: string | undefined;
     if (decision === "REJECTED") {
-      reason = window.prompt(`Why is ${row.firstName} ${row.lastName}'s identity rejected? The farmer sees this.`)?.trim();
+      reason = window.prompt(`Why is ${row.firstName} ${row.lastName}'s identity rejected? They see this.`)?.trim();
       if (!reason) return;
-    } else if (!window.confirm(`Verify ${row.firstName} ${row.lastName}? They can then be paid on ${row.phone.replace(/^250/, "0")}.`)) {
+    } else if (!window.confirm(`Verify ${row.firstName} ${row.lastName}? Their wallet number is ${row.phone.replace(/^250/, "0")}.`)) {
       return;
     }
     setBusyId(row.id);
@@ -80,10 +105,19 @@ export default function FarmerIdentityPage() {
   return (
     <div className="space-y-4 p-4 md:p-6">
       <div>
-        <h1 className="text-2xl font-bold">Farmer identity</h1>
+        <h1 className="text-2xl font-bold">Identity &amp; MVend wallets</h1>
         <p className="text-sm text-gray-600">
-          Farmers verify their National ID through MVend before they can be paid. Payouts go only to the number checked here.
+          Every user verifies their National ID through MVend, which then opens their own wallet on their account&apos;s phone number. Farmers are paid only to the
+          number checked here.
         </p>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {KINDS.map((k) => (
+          <Button key={k.key} size="sm" variant={kind === k.key ? "secondary" : "ghost"} onClick={() => setKind(k.key)}>
+            {k.label}
+          </Button>
+        ))}
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -107,14 +141,15 @@ export default function FarmerIdentityPage() {
       </div>
 
       <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-[760px] text-sm">
+        <table className="w-full min-w-[880px] text-sm">
           <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
             <tr>
-              <th className="px-3 py-2">Farmer</th>
+              <th className="px-3 py-2">Account</th>
               <th className="px-3 py-2">Name on ID</th>
               <th className="px-3 py-2">National ID</th>
-              <th className="px-3 py-2">Paid on</th>
-              <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2">Wallet number</th>
+              <th className="px-3 py-2">Identity</th>
+              <th className="px-3 py-2">Wallet</th>
               <th className="px-3 py-2">Sent</th>
               {canReview && <th className="px-3 py-2">Decide</th>}
             </tr>
@@ -122,13 +157,13 @@ export default function FarmerIdentityPage() {
           <tbody>
             {rows === null ? (
               <tr>
-                <td colSpan={7} className="px-3 py-6 text-center text-gray-500">
+                <td colSpan={8} className="px-3 py-6 text-center text-gray-500">
                   <Loader2 className="mx-auto h-5 w-5 animate-spin" />
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-3 py-6 text-center text-gray-500">
+                <td colSpan={8} className="px-3 py-6 text-center text-gray-500">
                   No identity checks here.
                 </td>
               </tr>
@@ -136,8 +171,11 @@ export default function FarmerIdentityPage() {
               rows.map((row) => (
                 <tr key={row.id} className="border-t align-top">
                   <td className="px-3 py-2">
-                    <div className="font-medium">{row.farmer.name ?? "—"}</div>
-                    <div className="text-xs text-gray-500">{row.farmer.phone ?? ""}</div>
+                    <div className="font-medium">{row.account?.name ?? row.farmer?.name ?? "—"}</div>
+                    <div className="text-xs text-gray-500">
+                      {KIND_LABEL[row.accountKind] ?? "Farmer"}
+                      {row.account?.role ? ` · ${row.account.role.toLowerCase()}` : ""}
+                    </div>
                   </td>
                   <td className="px-3 py-2">
                     {row.firstName} {row.lastName}
@@ -151,6 +189,10 @@ export default function FarmerIdentityPage() {
                     <Badge className={BADGE[row.status]}>{row.status.toLowerCase()}</Badge>
                     {row.reason && <div className="mt-1 max-w-[220px] text-xs text-red-700">{row.reason}</div>}
                     {row.mvendMemberId && <div className="mt-1 text-xs text-gray-500">MVend member {row.mvendMemberId}</div>}
+                  </td>
+                  <td className="px-3 py-2">
+                    {row.wallet && <Badge className={WALLET[row.wallet].className}>{WALLET[row.wallet].label}</Badge>}
+                    {row.walletId && <div className="mt-1 text-xs text-gray-500">Wallet {row.walletId}</div>}
                   </td>
                   <td className="px-3 py-2">{day(row.submittedAt)}</td>
                   {canReview && (

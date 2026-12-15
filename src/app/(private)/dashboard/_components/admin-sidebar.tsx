@@ -64,7 +64,7 @@ const searchKeywords: Record<string, string[]> = {
   "/dashboard/restaurant-orders": ["orders", "sales", "purchases", "delivery", "invoice", "receipt", "ebm"],
   "/dashboard/submission-verification": ["aggregator", "verify", "weigh", "harvest", "farmers", "accept"],
   "/dashboard/users/trash": ["deleted", "removed", "restore", "recycle", "bin"],
-  "/dashboard/users/farmer-identity": ["kyc", "national id", "verify", "identity", "payout", "mvend"],
+  "/dashboard/users/farmer-identity": ["kyc", "national id", "verify", "identity", "payout", "mvend", "wallet", "farmer identity"],
   "/dashboard/supply-requests": ["school", "needs", "demand", "list", "timetable", "aggregator", "request"],
   "/dashboard/deliveries": ["logistics", "delivery", "transit", "otp", "dispatch", "driver"],
   "/dashboard/stock/products": ["items", "inventory", "goods", "catalog", "price"],
@@ -98,6 +98,7 @@ const searchKeywords: Record<string, string[]> = {
   "/dashboard/settings/notification-recipient": ["sms", "alerts", "notifications", "phone"],
   "/dashboard/settings/delivery-fees": ["shipping", "transport", "logistics", "distance"],
   "/dashboard/settings/authenticator": ["2fa", "mfa", "otp", "security", "two factor"],
+  "/dashboard/settings/mvend-wallet": ["kyc", "identity", "national id", "pin", "balance", "my wallet"],
   "/dashboard/settings/voucher-qr": ["qr", "voucher", "apply", "card", "loan", "print", "poster"],
 };
 
@@ -295,7 +296,7 @@ const menuItems = [
       },
       {
         icon: ShieldCheck,
-        label: "Farmer Identity",
+        label: "Identity & Wallets",
         href: "/dashboard/users/farmer-identity",
       },
       {
@@ -354,6 +355,11 @@ const menuItems = [
         icon: MdSystemSecurityUpdate,
         label: "Authenticator",
         href: "/dashboard/settings/authenticator",
+      },
+      {
+        icon: Wallet,
+        label: "My MVend wallet",
+        href: "/dashboard/settings/mvend-wallet",
       },
       {
         icon: QrCode,
