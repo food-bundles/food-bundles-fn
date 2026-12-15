@@ -51,8 +51,8 @@ const menuItems = [
       },
       {
         icon: Wallet,
-        label: "My MVend wallet",
-        href: "/traders/settings/mvend-wallet",
+        label: "My Food Bundles wallet",
+        href: "/traders/settings/food-bundles-wallet",
       },
     ],
   },

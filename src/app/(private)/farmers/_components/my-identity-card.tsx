@@ -23,8 +23,8 @@ export function MyIdentityCard() {
 
   return (
     <MvendWalletCard
-      title="Identity and MVend wallet"
-      description="Food Bundles pays you only after your identity is verified, and only to the phone number on your account. MVend then opens your own wallet on that number."
+      title="Identity and Food Bundles wallet"
+      description="Food Bundles pays you only after your identity is verified, and only to the phone number on your account. Your own Food Bundles wallet is then opened on that number."
       phoneStep={(accountPhone, onSaved) =>
         hasPassword !== undefined && <PayoutPhoneStep accountPhone={accountPhone} hasPassword={hasPassword} onSaved={onSaved} />
       }

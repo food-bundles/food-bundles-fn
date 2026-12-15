@@ -28,6 +28,8 @@ const rwf = (n: number) => `${Math.round(n).toLocaleString()} RWF`;
 const localPhone = (p: string) => p.replace(/^250/, "0");
 
 /**
+ * Users never see the payment partner's name here: to them it is their
+ * "Food Bundles wallet" (MVend appears only on staff pages).
  * The signed-in user's own MVend wallet, for any user (farmer, customer, chef,
  * aggregator…): 1. send their identity to MVend, 2. MVend checks it and opens an
  * individual wallet on the account's phone, 3. choose the wallet PIN, 4. use it
@@ -35,8 +37,8 @@ const localPhone = (p: string) => p.replace(/^250/, "0");
  * its way of adding the phone number when the account has none.
  */
 export function MvendWalletCard({
-  title = "My MVend wallet",
-  description = "Your own wallet at MVend, our payment partner, on the phone number of your account.",
+  title = "My Food Bundles wallet",
+  description = "Your own wallet, on the phone number of your account.",
   phoneStep,
   showSkeleton = true,
 }: {
@@ -82,7 +84,7 @@ export function MvendWalletCard({
     void run(async () => {
       setMember(await mvendMemberService.register(form));
       setEditing(false);
-      showToast("success", "Sent to MVend. Once your identity is checked, your wallet is opened.");
+      showToast("success", "Sent for checking. Once your identity is checked, your wallet is opened.");
     });
   };
 
@@ -156,10 +158,10 @@ export function MvendWalletCard({
               · ID {member.nationalId} · wallet number {localPhone(member.phone)}
             </p>
 
-            {member.status === "SUBMITTED" && <p className="m-0 text-gray-600">Step 1 of 3 · MVend is checking your identity. This can take a little while.</p>}
+            {member.status === "SUBMITTED" && <p className="m-0 text-gray-600">Step 1 of 3 · Your identity is being checked. This can take a little while.</p>}
             {member.reason && member.status !== "VERIFIED" && <p className="m-0 text-red-700">{member.reason}</p>}
             {member.status === "VERIFIED" && member.wallet === "OPENING" && (
-              <p className="m-0 text-gray-600">Step 2 of 3 · Identity verified. MVend is opening your wallet; come back a little later to choose its PIN.</p>
+              <p className="m-0 text-gray-600">Step 2 of 3 · Identity verified. Your wallet is being opened; come back a little later to choose its PIN.</p>
             )}
 
             {member.wallet === "NEEDS_PIN" && (
@@ -196,7 +198,7 @@ export function MvendWalletCard({
                     </Button>
                   </div>
                 )}
-                {member.walletId && <p className="m-0 text-xs text-gray-500">MVend wallet ID {member.walletId}</p>}
+                {member.walletId && <p className="m-0 text-xs text-gray-500">Wallet ID {member.walletId}</p>}
               </div>
             )}
 
@@ -209,7 +211,7 @@ export function MvendWalletCard({
         ) : !editing ? (
           <div className="space-y-2">
             <p className="m-0 text-sm text-gray-600">
-              To open your wallet, MVend first checks your identity with your National ID. Your wallet then uses the phone number of your account
+              To open your wallet, we first check your identity with your National ID. Your wallet then uses the phone number of your account
               {accountPhone ? ` (${localPhone(accountPhone)})` : ""}.
             </p>
             <Button onClick={() => setEditing(true)} disabled={!accountPhone} className="bg-green-600 hover:bg-green-700">
@@ -254,7 +256,7 @@ export function MvendWalletCard({
               </div>
             ))}
             <p className="text-xs text-gray-500 sm:col-span-2">
-              Your photos go straight to MVend, our payment partner, to check your National ID. Food Bundles does not keep them.
+              Your photos are used only to check your National ID with our payment partner. Food Bundles does not keep them.
             </p>
             <div className="flex gap-2 sm:col-span-2">
               <Button type="submit" disabled={busy || !accountPhone} className="bg-green-600 hover:bg-green-700">

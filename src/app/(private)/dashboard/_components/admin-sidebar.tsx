@@ -98,7 +98,7 @@ const searchKeywords: Record<string, string[]> = {
   "/dashboard/settings/notification-recipient": ["sms", "alerts", "notifications", "phone"],
   "/dashboard/settings/delivery-fees": ["shipping", "transport", "logistics", "distance"],
   "/dashboard/settings/authenticator": ["2fa", "mfa", "otp", "security", "two factor"],
-  "/dashboard/settings/mvend-wallet": ["kyc", "identity", "national id", "pin", "balance", "my wallet"],
+  "/dashboard/settings/food-bundles-wallet": ["kyc", "identity", "national id", "pin", "balance", "my wallet"],
   "/dashboard/settings/voucher-qr": ["qr", "voucher", "apply", "card", "loan", "print", "poster"],
 };
 
@@ -358,8 +358,8 @@ const menuItems = [
       },
       {
         icon: Wallet,
-        label: "My MVend wallet",
-        href: "/dashboard/settings/mvend-wallet",
+        label: "My Food Bundles wallet",
+        href: "/dashboard/settings/food-bundles-wallet",
       },
       {
         icon: QrCode,
