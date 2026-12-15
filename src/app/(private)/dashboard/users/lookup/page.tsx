@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Search, UserSearch, X } from "lucide-react";
 import { userLookupService, type UserKind, type UserSearchResult } from "@/app/services/userLookupService";
 import { UserProfilePanel } from "./_components/user-profile-panel";
+import { useAdminAccess } from "@/app/hooks/useAdminAccess";
+import { toast } from "sonner";
 
 const KINDS: { key: "ALL" | UserKind; label: string }[] = [
   { key: "ALL", label: "All" },
@@ -19,6 +21,7 @@ const KIND_STYLE: Record<UserKind, { label: string; avatar: string }> = {
   FARMER: { label: "Farmer", avatar: "bg-[#E3F3E8] text-[#007A35]" },
   AFFILIATOR: { label: "Affiliator", avatar: "bg-[#FFF3D1] text-[#7A5200]" },
   STAFF: { label: "Staff", avatar: "bg-[#E4EEF7] text-[#1B4F7A]" },
+  PERSON: { label: "Deleted person", avatar: "bg-red-50 text-red-700" },
 };
 
 const roleLabel = (r: UserSearchResult) =>
@@ -32,6 +35,23 @@ export default function UserLookupPage() {
   const [error, setError] = useState("");
   const [kind, setKind] = useState<"ALL" | UserKind>("ALL");
   const [selected, setSelected] = useState<string | null>(null);
+  const { isSuperAdmin } = useAdminAccess();
+  const [removing, setRemoving] = useState<string | null>(null);
+
+  // A leftover person (no account, only email / phone): removed for good by a super admin
+  const removeLeftover = async (r: UserSearchResult) => {
+    const who = r.email || r.phone || r.name;
+    if (!window.confirm(`Remove ${who} for good? Only their email, phone and password are left; after this they can sign up again.`)) return;
+    setRemoving(r.id);
+    try {
+      toast.success(await userLookupService.deleteLeftoverPerson(r.id));
+      setResults((prev) => prev.filter((x) => x.id !== r.id));
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message ?? "Couldn't remove them");
+    } finally {
+      setRemoving(null);
+    }
+  };
   const inputRef = useRef<HTMLInputElement>(null);
   const detailsRef = useRef<HTMLDivElement>(null);
 
@@ -177,6 +197,36 @@ export default function UserLookupPage() {
                   const accounts = r.accounts?.length ? r.accounts : [{ id: r.id, kind: r.kind, role: r.role, deleted: r.deleted }];
                   const on = accounts.some((a) => a.id === selected);
                   const style = KIND_STYLE[r.kind];
+                  if (r.kind === "PERSON") {
+                    // No account to open: what is left, and the way to remove it
+                    return (
+                      <li key={r.id} className="flex items-start gap-3 rounded-2xl border border-red-200 bg-white p-3.5">
+                        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[14px] font-bold ${style.avatar}`}>
+                          {r.name.trim().slice(0, 2).toUpperCase()}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-[15px] font-bold text-[#0B2E1F]">{r.name}</span>
+                            <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700">Deleted · no account left</span>
+                          </span>
+                          <span className="mt-0.5 block truncate text-[13px] text-[#4A6358]">{[r.phone, r.email].filter(Boolean).join(" · ")}</span>
+                          <span className="mt-1 block text-[12px] text-[#4A6358]">
+                            Only the email, phone and password are left, so this person can&apos;t sign up again yet.
+                          </span>
+                        </span>
+                        {isSuperAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => removeLeftover(r)}
+                            disabled={removing === r.id}
+                            className="shrink-0 rounded-full border border-red-200 px-3 py-1.5 text-[12px] font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                          >
+                            {removing === r.id ? "Removing…" : "Delete for good"}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  }
                   return (
                     <li
                       key={r.userId ?? r.id}
