@@ -11,6 +11,7 @@ import {
   Wallet,
   Plus,
   Settings,
+  ShieldCheck,
   ArrowUpRight,
   type LucideIcon,
 } from "lucide-react";
@@ -37,6 +38,7 @@ export const menuGroups: { title: string; items: MenuItem[] }[] = [
     items: [
       { icon: Wallet, label: "Wallet", href: "/restaurant/deposits" },
       { icon: Ticket, label: "Vouchers", href: "/restaurant/vouchers" },
+      { icon: ShieldCheck, label: "MVend wallet", href: "/restaurant/mvend-wallet" },
       { icon: Crown, label: "Subscription", href: "/restaurant/subscribe" },
     ],
   },
