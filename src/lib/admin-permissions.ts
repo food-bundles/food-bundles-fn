@@ -51,7 +51,7 @@ const PAGE_MODULES: Array<[string, string]> = [
 ];
 
 // Pages every dashboard user may open (their own settings)
-const OPEN_PAGES = ["/dashboard/settings/authenticator"];
+const OPEN_PAGES = ["/dashboard/settings/authenticator", "/dashboard/settings/food-bundles-wallet"];
 
 // Pages only super admins may open
 export const SUPER_ADMIN_PAGES = ["/dashboard/users/roles", "/dashboard/users/trash"];

@@ -9,7 +9,8 @@ export interface UserLookupResult {
   [key: string]: any;
 }
 
-export type UserKind = "FARMER" | "CUSTOMER" | "AFFILIATOR" | "STAFF";
+/** PERSON: only a person record is left (email / phone); every account of theirs was removed */
+export type UserKind = "FARMER" | "CUSTOMER" | "AFFILIATOR" | "STAFF" | "PERSON";
 
 /** One row of the User Lookup search */
 export interface UserSearchResult {
@@ -36,6 +37,13 @@ export const userLookupService = {
     const axiosClient = createAxiosClient();
     const response = await axiosClient.get("/users/search", { params: { q } });
     return response.data?.data ?? [];
+  },
+
+  /** Super admin: remove a leftover person record (no account left) so its email and phone are free */
+  deleteLeftoverPerson: async (userId: string): Promise<string> => {
+    const axiosClient = createAxiosClient();
+    const response = await axiosClient.delete(`/user-admin/person/${userId}`);
+    return response.data?.message ?? "Removed for good";
   },
 
   getUserById: async (id: string) => {
