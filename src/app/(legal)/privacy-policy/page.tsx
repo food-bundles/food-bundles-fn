@@ -101,6 +101,15 @@ export default function PrivacyPolicyPage() {
         applicable law.
       </Paragraph>
 
+      <Paragraph>
+        Farmers using the Farmer App can delete their account and
+        personal data at any time. See{" "}
+        <a href="/delete-account" className="underline">
+          how to delete your account
+        </a>
+        .
+      </Paragraph>
+
       <SectionHeading>7. Your Rights</SectionHeading>
       <Paragraph>
         Subject to applicable law, you have the right to:
