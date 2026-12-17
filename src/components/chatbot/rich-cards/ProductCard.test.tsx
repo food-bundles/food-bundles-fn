@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ProductCard } from "./ProductCard";
 
 describe("ProductCard", () => {
@@ -22,7 +22,7 @@ describe("ProductCard", () => {
 
     expect(screen.getByText("Chili (Dried)")).toBeInTheDocument();
     expect(screen.getByText(/RWF 3,000/)).toBeInTheDocument();
-    expect(screen.getByText(/per KG/)).toBeInTheDocument();
+    expect(screen.getByText("/ KG")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Add/i })).toBeInTheDocument();
   });
 
@@ -39,11 +39,9 @@ describe("ProductCard", () => {
     const outOfStockProduct = { ...mockProduct, inStock: false };
     render(<ProductCard product={outOfStockProduct} />);
 
-    const outOfStockTexts = screen.getAllByText("Out of Stock");
-    expect(outOfStockTexts.length).toBeGreaterThan(0);
-    const button = screen.getByRole("button");
-    expect(button).toHaveTextContent("Out of Stock");
-    expect(button).toBeDisabled();
+    expect(screen.getByText("Out of Stock")).toBeInTheDocument();
+    // No stepper or Add button for an out-of-stock product
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("should show discount badge and original price", () => {
@@ -67,7 +65,19 @@ describe("ProductCard", () => {
     const addButton = screen.getByRole("button", { name: /Add/i });
     addButton.click();
 
-    expect(mockOnAddToCart).toHaveBeenCalledWith("prod-1");
+    // KG products start at the minimum quantity of 1
+    expect(mockOnAddToCart).toHaveBeenCalledWith("prod-1", 1);
+  });
+
+  it("should send the quantity chosen with the stepper", async () => {
+    const mockOnAddToCart = vi.fn();
+    render(<ProductCard product={mockProduct} onAddToCart={mockOnAddToCart} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add$/i }));
+
+    // KG steps by 0.5
+    expect(mockOnAddToCart).toHaveBeenCalledWith("prod-1", 1.5);
   });
 
   it("should not call onAddToCart when product is out of stock", async () => {
@@ -77,9 +87,7 @@ describe("ProductCard", () => {
       <ProductCard product={outOfStockProduct} onAddToCart={mockOnAddToCart} />,
     );
 
-    const button = screen.getByRole("button");
-    button.click();
-
+    expect(screen.queryByRole("button", { name: /Add/i })).not.toBeInTheDocument();
     expect(mockOnAddToCart).not.toHaveBeenCalled();
   });
 });

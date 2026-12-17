@@ -10,7 +10,7 @@ import { ConfirmActionCard } from "./ConfirmActionCard";
 const mockChatbotContext = vi.hoisted(() => ({
   confirmProposal: vi.fn().mockResolvedValue({ success: true }),
   cancelProposal: vi.fn(),
-  status: "awaitingConfirm" as const,
+  status: "awaitingConfirm" as string,
 }));
 
 // Mock the chatbot context

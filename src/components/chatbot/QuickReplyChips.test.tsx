@@ -20,22 +20,14 @@ describe("QuickReplyChips", () => {
     expect(screen.getByText("Option 3")).toBeInTheDocument();
   });
 
-  it("should use default suggestions for products response type", () => {
+  it("should not invent suggestions when the backend sends none", () => {
     const mockOnSelect = vi.fn();
 
-    render(<QuickReplyChips responseType="products" onSelect={mockOnSelect} />);
+    const { container } = render(
+      <QuickReplyChips responseType="products" onSelect={mockOnSelect} />,
+    );
 
-    expect(screen.getByText("Show in-stock only")).toBeInTheDocument();
-    expect(screen.getByText("View my cart")).toBeInTheDocument();
-  });
-
-  it("should use default suggestions for cart response type", () => {
-    const mockOnSelect = vi.fn();
-
-    render(<QuickReplyChips responseType="cart" onSelect={mockOnSelect} />);
-
-    expect(screen.getByText("Proceed to checkout")).toBeInTheDocument();
-    expect(screen.getByText("Browse more products")).toBeInTheDocument();
+    expect(container.firstChild).toBeNull();
   });
 
   it("should limit to 4 chips maximum", () => {
