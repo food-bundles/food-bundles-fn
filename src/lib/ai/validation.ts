@@ -6,7 +6,7 @@
  */
 
 import { z } from "zod";
-import type { DataBlock } from "./types";
+import type { ChatFormBlock, DataBlock } from "./types";
 
 // ============================================================================
 // Zod Schemas
@@ -216,4 +216,32 @@ export function assertNoInternalData(renderedText: string): void {
       }
     }
   }
+}
+
+// ============================================================================
+// Suggestions and form blocks
+// ============================================================================
+
+/** Quick replies from the backend: short non-empty strings only, at most 6 */
+export function readSuggestions(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const list = raw
+    .filter((s): s is string => typeof s === "string")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && s.length <= 60)
+    .slice(0, 6);
+  return list.length > 0 ? list : undefined;
+}
+
+const FormBlockSchema = z.object({
+  kind: z.literal("form"),
+  formId: z.string().min(1).max(40),
+  title: z.string().min(1).max(80),
+  prefill: z.record(z.string(), z.unknown()).optional(),
+});
+
+/** A form block from the backend, or undefined if it is not well formed */
+export function readFormBlock(raw: unknown): ChatFormBlock | undefined {
+  const parsed = FormBlockSchema.safeParse(raw);
+  return parsed.success ? parsed.data : undefined;
 }

@@ -22,6 +22,7 @@ import {
 } from "@/lib/ai/validation";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { showsErrorBanner } from "@/lib/ai/errors";
+import { ChatFormCard } from "./forms/ChatFormCard";
 
 /** Recovery chips for an error shown as a normal reply */
 const ERROR_REPLY_SUGGESTIONS = ["Browse products", "Contact support"];
@@ -44,7 +45,7 @@ interface MessageBubbleProps {
 }
 
 export function MessageBubble({ message }: MessageBubbleProps) {
-  const { role, content, timestamp, data, loginRequired, error, suggestions } =
+  const { role, content, timestamp, data, loginRequired, error, suggestions, form } =
     message;
   const { sendMessage, sendEvent, messages } = useChatbot();
   const [bannerDismissed, setBannerDismissed] = useState(false);
@@ -168,6 +169,9 @@ export function MessageBubble({ message }: MessageBubbleProps) {
               </time>
             </div>
           )}
+
+          {/* F5: secure form (posts to the real endpoints, not the assistant) */}
+          {form && <ChatFormCard form={form} />}
 
           {/* Structured data rendering - Phase 5: Remove min-width, let it be responsive */}
           {displayData && (

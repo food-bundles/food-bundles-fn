@@ -74,6 +74,7 @@ export type AgentResponseType =
  */
 export type AgentResponse =
   | MessageResponse
+  | FormResponse
   | ProposalResponse
   | ClarificationResponse
   | ActionRequiredResponse
@@ -88,6 +89,27 @@ export interface MessageResponse {
   message: string;
   conversationId?: string;
   data?: any; // Structured data for rich card rendering (products, cart, orders)
+  suggestions?: string[];
+}
+
+/**
+ * A secure form shown in the chat (F5). The backend only names the form and
+ * may prefill non-secret fields; the fields themselves are fixed in the UI and
+ * the form posts to the real endpoints, never to the assistant.
+ */
+export interface ChatFormBlock {
+  kind: "form";
+  formId: string;
+  title: string;
+  prefill?: Record<string, unknown>;
+}
+
+export interface FormResponse {
+  type: "form";
+  message: string;
+  conversationId?: string;
+  form: ChatFormBlock;
+  suggestions?: string[];
 }
 
 /**
@@ -307,6 +329,9 @@ export interface ChatMessage {
 
   // Phase 5: Quick reply suggestions from backend
   suggestions?: string[];
+
+  // F5: secure form shown under the message
+  form?: ChatFormBlock;
 
   // Optional: enriched data for rendering
   proposal?: ProposalResponse["proposal"];

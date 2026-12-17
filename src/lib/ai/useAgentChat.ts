@@ -36,7 +36,7 @@ import {
   getAnonToken,
   clearAnonToken,
 } from "./storage";
-import { parseDataBlock } from "./validation";
+import { parseDataBlock, readFormBlock, readSuggestions } from "./validation";
 
 /**
  * Generate UUID (browser-native)
@@ -122,9 +122,32 @@ export function useAgentChat(options: UseAgentChatOptions = {}) {
             content: messageText, // Text ONLY
             timestamp: new Date(),
             data: dataBlock, // Structured data in separate field
+            suggestions: readSuggestions(response.suggestions),
           };
 
           addMessage(assistantMessage);
+
+          setState((prev) => ({
+            ...prev,
+            status: "idle",
+            currentClarification: null,
+            currentProposal: null,
+            error: null,
+          }));
+          break;
+        }
+
+        case "form": {
+          // Only a well-formed form block is shown; otherwise just the text
+          const form = readFormBlock(response.form);
+          addMessage({
+            id: uuidv4(),
+            role: "assistant",
+            content: response.message || "",
+            timestamp: new Date(),
+            form,
+            suggestions: readSuggestions(response.suggestions),
+          });
 
           setState((prev) => ({
             ...prev,
