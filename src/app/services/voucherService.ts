@@ -311,7 +311,11 @@ export const voucherService = {
     return response.data;
   },
 
-  /** Card application: National ID, location, MoMo, RDB certificate (form data, file "rdbCertificate") */
+  /**
+   * Card application submit: `extractionId` (the certificate reading) plus only the editable fields
+   * (business type, location, MoMo, owner code, consent; `ownerPhone` only when the reading asks for it).
+   * No file and no business/owner details: the server takes those from the reading.
+   */
   requestVoucherCard: async (application: FormData) => {
     const axiosClient = createAxiosClient();
     const response = await axiosClient.post("/vouchers/card/request", application, { headers: { "Content-Type": "multipart/form-data" } });
@@ -326,10 +330,35 @@ export const voucherService = {
     return response.data;
   },
 
-  /** Send the 6-digit code to the owner's phone */
-  sendCardOwnerCode: async (ownerPhone: string): Promise<{ message: string; data: { sentTo: string } }> => {
+  /**
+   * Send the 6-digit code to the owner's phone from the certificate reading. `ownerPhone` is sent only when
+   * the reading has `ownerPhoneRequired` (the certificate had no usable phone); otherwise the server ignores it.
+   */
+  sendCardOwnerCode: async (
+    extractionId: string,
+    ownerPhone?: string,
+  ): Promise<{ message: string; data: { sentTo: string } }> => {
     const axiosClient = createAxiosClient();
-    const response = await axiosClient.post("/vouchers/card/application/owner-code", { ownerPhone });
+    const response = await axiosClient.post("/vouchers/card/application/owner-code", {
+      extractionId,
+      ...(ownerPhone ? { ownerPhone } : {}),
+    });
+    return response.data;
+  },
+
+  /**
+   * Upload the RDB certificate (PDF or photo) and read it. HTTP 200 for EXTRACTED, NEEDS_REVIEW and REJECTED
+   * (REJECTED carries `issues`); 413/415/429/503 carry `{ message, data: { issues } }`.
+   * Reading takes two AI passes in parallel (up to 60 s) and storing the file up to 30 s, so this call gets a longer timeout.
+   */
+  extractRdbCertificate: async (file: File): Promise<{ message: string; data: RdbExtraction }> => {
+    const axiosClient = createAxiosClient();
+    const fd = new FormData();
+    fd.append("certificate", file);
+    const response = await axiosClient.post("/vouchers/card/application/rdb-certificate", fd, {
+      headers: { "Content-Type": "multipart/form-data" },
+      timeout: 120000,
+    });
     return response.data;
   },
 
@@ -632,9 +661,27 @@ export const voucherService = {
     return response.data;
   },
 
+  /** Staff: all card applications. National ID and phones come masked; `rdbReview` has the certificate check details */
   getCardEnrollmentRequests: async () => {
     const axiosClient = createAxiosClient();
     const response = await axiosClient.get("/vouchers/card/enrollment-requests");
+    return response.data;
+  },
+
+  /** Staff: one card application (same masked view as the list); 404 APPLICATION_NOT_FOUND when there is none */
+  getCardEnrollmentRequest: async (restaurantId: string): Promise<{ data: AdminCardApplicationFields & Record<string, unknown> }> => {
+    const axiosClient = createAxiosClient();
+    const response = await axiosClient.get(`/vouchers/card/enrollment-requests/${encodeURIComponent(restaurantId)}`);
+    return response.data;
+  },
+
+  /**
+   * Staff: the owner's full National ID and phone of one application. The server writes an audit row every
+   * time. Show the values only while needed; never store, cache or log them.
+   */
+  revealCardApplicationOwner: async (restaurantId: string): Promise<{ message: string; data: RevealedOwnerDetails }> => {
+    const axiosClient = createAxiosClient();
+    const response = await axiosClient.post(`/vouchers/card/enrollment-requests/${encodeURIComponent(restaurantId)}/reveal-owner`);
     return response.data;
   },
 
@@ -652,16 +699,57 @@ export const voucherService = {
     return response.data;
   },
 };
-/** The card application form's starting values */
+/** RDB certificate reading: outcome and issue codes (backend src/utils/ai/rdb/types.ts) */
+export type RdbStatus = "EXTRACTED" | "NEEDS_REVIEW" | "REJECTED";
+
+export type RdbDocumentType =
+  | "DOMESTIC_COMPANY_CERTIFICATE"
+  | "ENTERPRISE_CERTIFICATE"
+  | "FULL_REGISTRATION_EXTRACT"
+  | "OLD_DOMESTIC_COMPANY_CERTIFICATE"
+  | "OTHER";
+
+/** One problem with the reading. `message` is friendly text, shown as is. */
+export interface RdbIssue {
+  code: string;
+  severity: "reject" | "review";
+  message: string;
+  field?: string;
+}
+
+/** What the browser gets from a reading: masked National ID and phone only */
+export interface RdbExtraction {
+  extractionId: string;
+  status: RdbStatus;
+  documentType: RdbDocumentType;
+  /** null when REJECTED */
+  fields: {
+    businessName: string | null;
+    tin: string | null;
+    registeredSince: string | null; // YYYY-MM-DD
+    ownerName: string | null;
+    nationalIdMasked: string | null;
+    ownerPhoneMasked: string | null;
+    /** The certificate had no usable phone: the user types the owner's phone (reviewed by staff) */
+    ownerPhoneRequired: boolean;
+    registeredOffice: { province: string | null; district: string | null; sector: string | null; raw: string | null };
+    mainActivity: { code: string | null; description: string | null };
+    certificateSerial: string | null;
+    issuedOn: string | null; // YYYY-MM-DD
+    duplicateStamp: boolean;
+  } | null;
+  issues: RdbIssue[];
+  expiresAt: string; // ISO
+}
+
+/** The card application form's starting values (no business or owner details: they come from the certificate) */
 export interface CardApplicationDraft {
   status: string | null;
-  businessName: string;
-  tin: string;
-  registeredSince: string | null;
+  /** The latest usable, unexpired, unused certificate reading, so a refresh doesn't force a re-upload */
+  extraction: RdbExtraction | null;
+  /** false while certificate reading is switched off on the server */
+  certificateReadingAvailable: boolean;
   businessType: string | null;
-  ownerName: string;
-  nationalId: string;
-  ownerPhone: string;
   province: string;
   district: string;
   sector: string;
@@ -671,8 +759,105 @@ export interface CardApplicationDraft {
   longitude: number | null;
   momoPhone: string;
   momoPhoneOwnerName: string;
-  hasRdbCertificate: boolean;
   momoStatementEmail: string;
   momoStatementUssd: string;
   consentVersion: string;
+}
+
+/**
+ * Error codes of the card application endpoints (rdb-certificate, draft, owner-code, request).
+ * Mirrors backend src/services/card-application-errors.ts. Branch on these, never on message wording.
+ * A code not listed here (a newer backend) is still a string: treat it as unknown.
+ */
+export type CardErrorCode =
+  | "RDB_FILE_REQUIRED"
+  | "UNSUPPORTED_FILE"
+  | "FILE_TOO_LARGE"
+  | "RDB_FEATURE_OFF"
+  | "AI_UNAVAILABLE"
+  | "RATE_LIMITED"
+  | "RDB_READING_REQUIRED"
+  | "RDB_READING_NOT_FOUND"
+  | "RDB_READING_REJECTED"
+  | "RDB_READING_EXPIRED"
+  | "RDB_READING_USED"
+  | "RDB_READING_INVALID"
+  | "RDB_PHONE_UNUSABLE"
+  | "OWNER_PHONE_INVALID"
+  | "OWNER_CODE_SEND_FAILED"
+  | "OWNER_CODE_REQUIRED"
+  | "OWNER_CODE_INVALID"
+  | "ACCOUNT_NOT_FOUND"
+  | "BUSINESS_TYPE_REQUIRED"
+  | "LOCATION_REQUIRED"
+  | "LOCATION_INVALID"
+  | "NATIONAL_ID_IN_USE"
+  | "CARD_REQUEST_NOT_ALLOWED"
+  | "MOMO_REQUIRED"
+  | "CONSENT_REQUIRED"
+  | "FILE_NOT_ACCEPTED"
+  | "STORAGE_UNAVAILABLE"
+  | "APPLICATION_NOT_FOUND"
+  | "AUDIT_UNAVAILABLE"
+  | "CARD_APPLICATION_FAILED"
+  | "INTERNAL_ERROR";
+
+/** A failed card application call: the server's code and friendly message, or a network failure */
+export interface CardApiError {
+  /** null when the response had no code (auth guard 401/403, older backend) or there was no response */
+  code: CardErrorCode | (string & {}) | null;
+  message: string;
+  /** No HTTP response at all: offline, dropped, or timed out */
+  network: boolean;
+}
+
+export const readCardApiError = (err: unknown, fallback: string): CardApiError => {
+  const response = (err as { response?: { data?: { code?: unknown; message?: unknown } } })?.response;
+  const data = response?.data;
+  return {
+    code: typeof data?.code === "string" ? data.code : null,
+    message: typeof data?.message === "string" && data.message ? data.message : fallback,
+    network: !response,
+  };
+};
+
+/** Staff view: what's needed to check the RDB certificate (backend card-application-admin.service.ts) */
+export interface AdminRdbReview {
+  /** requiresManualRdbReview: check the certificate before approving */
+  required: boolean;
+  issues: Array<{ code: string; severity: "reject" | "review"; message: string; field: string | null }>;
+  certificateFileUrl: string | null;
+  documentType: string | null;
+  certificateSerial: string | null;
+  issuedOn: string | null; // YYYY-MM-DD
+  duplicateStamp: boolean;
+  registeredOffice: { province: string | null; district: string | null; sector: string | null; raw: string | null } | null;
+  mainActivity: { code: string | null; description: string | null } | null;
+  ownerIdType: string | null;
+  /** false: the applicant typed the owner phone (the certificate had none usable) */
+  ownerPhoneFromCertificate: boolean | null;
+  /** false for applications made before certificate reading */
+  fromCertificateReading: boolean;
+}
+
+/** Fields the staff list and detail add to an application (nationalId, ownerPhone, momoPhone arrive masked) */
+export interface AdminCardApplicationFields {
+  restaurantId: string;
+  status: string;
+  requiresManualRdbReview?: boolean;
+  ownerDetailsMasked?: boolean;
+  rdbReview?: AdminRdbReview;
+}
+
+/** The full values from the audited reveal */
+export interface RevealedOwnerDetails {
+  applicationId: string;
+  nationalId: string | null;
+  /** The phone the owner code was sent to */
+  ownerPhone: string | null;
+  /** The phone printed on the certificate, if usable */
+  certificatePhone: string | null;
+  momoPhone: string | null;
+  source: "CERTIFICATE_READING" | "APPLICATION";
+  revealedAt: string;
 }
