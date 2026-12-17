@@ -6,6 +6,7 @@ import { OrderProvider } from "@/app/contexts/orderContext";
 import { WalletProvider } from "@/app/contexts/WalletContext";
 import { RestaurantSidebar } from "./_components/restaurant-sidebar";
 import { RestaurantHeader } from "./_components/restaurant-header";
+import { TeamRouteGuard } from "./_components/team-route-guard";
 import { siteFontVariables } from "@/components/home/fonts";
 
 interface LayoutProps {
@@ -64,7 +65,9 @@ export default function RestaurantLayout({ children }: LayoutProps) {
               </div>
 
               <main className="flex-grow min-h-0">
-                <div className="container mx-auto max-w-full ">{children}</div>
+                <div className="container mx-auto max-w-full ">
+                  <TeamRouteGuard>{children}</TeamRouteGuard>
+                </div>
               </main>
             </div>
           </div>

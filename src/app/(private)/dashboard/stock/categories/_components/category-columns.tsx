@@ -49,6 +49,18 @@ export const createCategoryColumns = (
     },
   },
   {
+    accessorKey: "showToFarmers",
+    header: "Farmers",
+    cell: ({ row }) => {
+      const open = row.original.showToFarmers ?? true;
+      return (
+        <Badge className={open ? "bg-green-100 text-green-800" : "bg-gray-200 text-gray-700"}>
+          {open ? "Shown" : "Hidden"}
+        </Badge>
+      );
+    },
+  },
+  {
     accessorKey: "createdAt",
     header: "Created",
     cell: ({ row }) => {

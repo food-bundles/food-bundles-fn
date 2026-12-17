@@ -11,6 +11,7 @@ import {
   Wallet,
   Plus,
   Settings,
+  ShieldCheck,
   ArrowUpRight,
   type LucideIcon,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { useAuth } from "@/app/contexts/auth-context";
+import { canSeeNav } from "@/lib/team-permissions";
 
 type MenuItem = { icon: LucideIcon; label: string; href: string };
 
@@ -36,6 +38,7 @@ export const menuGroups: { title: string; items: MenuItem[] }[] = [
     items: [
       { icon: Wallet, label: "Wallet", href: "/restaurant/deposits" },
       { icon: Ticket, label: "Vouchers", href: "/restaurant/vouchers" },
+      { icon: ShieldCheck, label: "Food Bundles wallet", href: "/restaurant/food-bundles-wallet" },
       { icon: Crown, label: "Subscription", href: "/restaurant/subscribe" },
     ],
   },
@@ -65,11 +68,10 @@ export function RestaurantSidebar({ isOpen, onClose }: RestaurantSidebarProps) {
   const pathname = usePathname();
   const { user } = useAuth();
 
-  // Affiliators don't manage affiliators
-  const groups = menuGroups.map((g) => ({
-    ...g,
-    items: g.items.filter((item) => !(item.href === "/restaurant/affiliators" && user?.role === "AFFILIATOR")),
-  }));
+  // Each member sees only what their role allows; empty groups disappear
+  const groups = menuGroups
+    .map((g) => ({ ...g, items: g.items.filter((item) => canSeeNav(user, item.href)) }))
+    .filter((g) => g.items.length > 0);
 
   return (
     <div

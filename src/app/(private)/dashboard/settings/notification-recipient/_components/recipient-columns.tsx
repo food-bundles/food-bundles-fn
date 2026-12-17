@@ -20,6 +20,7 @@ export const categoryLabels: Record<string, string> = {
   PAYMENT_ISSUES: "Payment Issues",
   SYSTEM_ALERTS: "System Alerts",
   PRIVATE_RECEIVER: "Private Receiver",
+  PAYOUT_OTP: "Payout OTP",
 };
 
 export const getRecipientColumns = (

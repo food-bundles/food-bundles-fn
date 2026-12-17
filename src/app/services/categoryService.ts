@@ -7,6 +7,8 @@ export interface CreateCategoryData {
   isActive?: boolean;
   /** Shown in the public shop to visitors who are not logged in */
   showToGuests?: boolean;
+  /** Farmers can see and sell it */
+  showToFarmers?: boolean;
 }
 
 export interface UpdateCategoryData {
@@ -15,6 +17,8 @@ export interface UpdateCategoryData {
   isActive?: boolean;
   /** Shown in the public shop to visitors who are not logged in */
   showToGuests?: boolean;
+  /** Farmers can see and sell it */
+  showToFarmers?: boolean;
 }
 
 export const categoryService = {

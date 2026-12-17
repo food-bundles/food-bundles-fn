@@ -90,7 +90,64 @@ export interface FarmerSubmissionDetail {
 }
 
 /** Farmer-scoped analytics, farming-profile, and voucher/loan dashboard data. */
+/** The farmer's identity check (National ID through MVend); payouts need it VERIFIED */
+export interface FarmerKyc {
+  id: string;
+  status: "SUBMITTED" | "VERIFIED" | "REJECTED" | "FAILED";
+  firstName: string;
+  lastName: string;
+  /** Only the last 4 digits */
+  nationalId: string;
+  dateOfBirth: string;
+  gender: string;
+  phone: string;
+  email: string | null;
+  reason: string | null;
+  submittedAt: string;
+  verifiedAt: string | null;
+}
+
 export const farmerDashboardService = {
+  // GET /farmers/dashboard/kyc: the farmer's identity check, or null
+  getKyc: async (): Promise<FarmerKyc | null> => {
+    const response = await createAxiosClient().get<ApiEnvelope<FarmerKyc | null>>("/farmers/dashboard/kyc");
+    return response.data.data ?? null;
+  },
+
+  // Same call, with the account phone payouts go to and whether changing it asks for the password
+  getKycContext: async (): Promise<{ kyc: FarmerKyc | null; accountPhone: string | null | undefined; hasPassword: boolean }> => {
+    const response = await createAxiosClient().get<
+      ApiEnvelope<FarmerKyc | null> & { accountPhone?: string | null; hasPassword?: boolean }
+    >("/farmers/dashboard/kyc");
+    return {
+      kyc: response.data.data ?? null,
+      // undefined: a server that doesn't say (the identity check then works as before)
+      accountPhone: "accountPhone" in response.data ? response.data.accountPhone ?? null : undefined,
+      hasPassword: response.data.hasPassword ?? true,
+    };
+  },
+
+  // POST /farmers/dashboard/phone/change-request: a code is sent by SMS to the new number
+  requestPhoneChange: async (phone: string, password?: string): Promise<void> => {
+    await createAxiosClient().post("/farmers/dashboard/phone/change-request", { phone, password });
+  },
+
+  // POST /farmers/dashboard/phone/change-confirm: the number is saved (and verified) once the code is right
+  confirmPhoneChange: async (phone: string, code: string): Promise<string> => {
+    const response = await createAxiosClient().post("/farmers/dashboard/phone/change-confirm", { phone, code });
+    // The number as the account now has it
+    return response.data?.data?.phone ?? phone;
+  },
+
+  // POST /farmers/dashboard/kyc (multipart): names, ID number, MoMo number, ID photos and a selfie
+  submitKyc: async (form: FormData): Promise<FarmerKyc> => {
+    const response = await createAxiosClient().post<ApiEnvelope<FarmerKyc>>("/farmers/dashboard/kyc", form, {
+      headers: { "Content-Type": "multipart/form-data" },
+      timeout: 120000,
+    });
+    return response.data.data;
+  },
+
   getSummary: async (): Promise<DashboardSummary> => {
     try {
       const axiosClient = createAxiosClient();

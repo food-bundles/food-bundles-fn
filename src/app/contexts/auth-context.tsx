@@ -24,6 +24,8 @@ interface User {
   location?: string;
   restaurantId?: string;
   userType?: string;
+  permissions?: string[];
+  teamRole?: string;
 }
 
 interface AuthContextType {

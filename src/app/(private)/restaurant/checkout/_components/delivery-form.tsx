@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { useCart } from "@/app/contexts/cart-context";
 import { useAuth } from "@/app/contexts/auth-context";
+import { canTeam } from "@/lib/team-permissions";
 import { useVouchers } from "@/app/contexts/VoucherContext";
 import { useWallet } from "@/app/contexts/WalletContext";
 import { voucherService } from "@/app/services/voucherService";
@@ -225,10 +226,13 @@ export function Checkout() {
       try {
         const response = await paymentMethodService.getActivePaymentMethods();
         if (response.data) {
-          // Filter out bank transfer methods
-          const filteredMethods = response.data.filter(
-            (pm: PaymentMethodType) => pm.name !== "BANK_TRANSFER"
-          );
+          // Filter out bank transfer methods, and any the team member may not use
+          const filteredMethods = response.data.filter((pm: PaymentMethodType) => {
+            if (pm.name === "BANK_TRANSFER") return false;
+            if (pm.name === "CASH") return canTeam(user, "wallet.pay");
+            if (pm.name === "VOUCHER") return canTeam(user, "vouchers.use");
+            return true;
+          });
           setPaymentMethods(filteredMethods);
           // Set default payment method to first available (preferably CASH for prepaid)
           const methodOrder = ["MOBILE_MONEY", "CASH", "CARD", "VOUCHER"];
@@ -255,7 +259,7 @@ export function Checkout() {
     };
 
     fetchPaymentMethods();
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (isAuthenticated && user) {

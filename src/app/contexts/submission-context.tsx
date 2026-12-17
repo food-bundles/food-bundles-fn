@@ -24,6 +24,14 @@ export interface FarmerSubmission {
   id: string;
   farmerId: string;
   productName: string;
+  /** Stock unit of the product (tray, kg, litre…): quantities and prices are in it */
+  unit?: string | null;
+  /** FARMER | USSD | SUPPLY_REQUEST | ADMIN */
+  source?: string | null;
+  /** Staff member who added it for the farmer */
+  createdByName?: string | null;
+  /** The farmer's identity check: payouts need VERIFIED (they go to the farmer's account phone) */
+  farmerKyc?: { status: "SUBMITTED" | "VERIFIED" | "REJECTED" | "FAILED"; phone: string } | null;
   submittedQty: number;
   acceptedQty: number | null;
   totalAmount: number | null;
@@ -91,7 +99,10 @@ export interface SubmissionPayout {
   paypackStatus: string | null;
   status: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED" | "CANCELLED" | "REFUNDED" | "VOUCHER_CREDIT";
   initiatedBy: string;
-  method?: "MOMO" | "CASH";
+  initiatedByName?: string | null;
+  method?: "MOMO" | "MVEND" | "CASH";
+  /** Approved with the payout code sent to these numbers */
+  approval?: { codeSentTo: string[]; approvedAt: string | null } | null;
   confirmedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -104,6 +115,7 @@ export interface SubmissionStatusHistoryEntry {
   toStatus: string;
   reason: string | null;
   changedBy: string;
+  changedByName?: string | null;
   createdAt: string;
 }
 

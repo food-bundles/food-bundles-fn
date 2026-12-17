@@ -13,12 +13,16 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Category } from "@/app/contexts/category-context";
+import { toast } from "sonner";
+import { FarmerAccess, FarmerAccessSection, farmerAccessApi } from "./FarmerAccessSection";
 
 interface CategoryFormData {
   name: string;
   description?: string;
   isActive: boolean;
   showToGuests: boolean;
+  /** Farmers can see and sell it (exceptions are saved separately, once it exists) */
+  showToFarmers: boolean;
 }
 
 interface CategoryModalProps {
@@ -39,8 +43,20 @@ export function CategoryModal({
     description: "",
     isActive: true,
     showToGuests: true,
+    showToFarmers: true,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [access, setAccess] = useState<FarmerAccess>({ showToFarmers: true, exceptions: [] });
+
+  // Editing: load who among farmers can see it
+  useEffect(() => {
+    setAccess({ showToFarmers: category?.showToFarmers ?? true, exceptions: [] });
+    if (!open || !category) return;
+    farmerAccessApi
+      .get(category.id)
+      .then(setAccess)
+      .catch(() => toast.error("Couldn't load the farmers' access for this category"));
+  }, [category, open]);
 
   useEffect(() => {
     if (category) {
@@ -49,6 +65,7 @@ export function CategoryModal({
         description: category.description || "",
         isActive: category.isActive ?? true,
         showToGuests: category.showToGuests ?? true,
+        showToFarmers: category.showToFarmers ?? true,
       });
     } else {
       setFormData({
@@ -56,6 +73,7 @@ export function CategoryModal({
         description: "",
         isActive: true,
         showToGuests: true,
+        showToFarmers: true,
       });
     }
   }, [category, open]);
@@ -66,7 +84,15 @@ export function CategoryModal({
 
     try {
       setIsSubmitting(true);
-      await onSubmit(formData);
+      await onSubmit({ ...formData, showToFarmers: access.showToFarmers });
+      if (category) {
+        try {
+          await farmerAccessApi.save(category.id, access);
+        } catch {
+          toast.error("The category was saved, but not the farmers' access. Try again.");
+          return;
+        }
+      }
       onOpenChange(false);
     } finally {
       setIsSubmitting(false);
@@ -75,7 +101,7 @@ export function CategoryModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {category ? "Edit Category" : "Create New Category"}
@@ -141,6 +167,8 @@ export function CategoryModal({
               </p>
             </div>
           </div>
+
+          <FarmerAccessSection value={access} onChange={setAccess} canPickFarmers={!!category} />
 
           <div className="flex justify-end gap-3 pt-4">
             <Button

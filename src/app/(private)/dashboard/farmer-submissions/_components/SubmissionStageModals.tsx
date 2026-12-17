@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Banknote, Loader2, Lock, Smartphone, Wallet } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -333,114 +333,5 @@ export function VerifySubmissionModal({ submission, onClose, onDone }: StageModa
   );
 }
 
-// ─── Stage 4: pay the farmer (MoMo or cash) ──────────────────────────────────
-export function PaySubmissionModal({ submission, onClose, onDone }: StageModalProps) {
-  const [method, setMethod] = useState<"MOMO" | "MVEND" | "CASH">("MOMO");
-  const { can } = useAdminAccess();
-  const canMvend = can("mvend_wallet", "pay_farmers");
-  const [phone, setPhone] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!submission) return;
-    setMethod(submission.farmer?.phone ? "MOMO" : "CASH");
-    setPhone(submission.farmer?.phone || "");
-  }, [submission]);
-
-  if (!submission) return null;
-
-  const submit = async () => {
-    setSaving(true);
-    try {
-      if (method === "CASH") {
-        await submissionService.paySubmissionCash(submission.id);
-        toast.success("Payment recorded. The farmer gets an SMS receipt.");
-      } else if (method === "MVEND") {
-        await submissionService.paySubmissionMomo(submission.id, phone.trim(), "MVEND");
-        toast.success("Sent from the MVend wallet. It completes when MVend confirms.");
-      } else {
-        await submissionService.paySubmissionMomo(submission.id, phone.trim());
-        toast.success("MoMo payment sent. Confirm it in the payout history once it arrives.");
-      }
-      onDone();
-      onClose();
-    } catch (error) {
-      toast.error(errorMessage(error, "Failed to pay the farmer"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const options = [
-    { key: "MOMO" as const, label: "Mobile money", hint: "Send to the farmer's MoMo", icon: Smartphone },
-    ...(canMvend ? [{ key: "MVEND" as const, label: "MVend wallet", hint: "From Food Bundles' wallet to their MoMo", icon: Wallet }] : []),
-    { key: "CASH" as const, label: "Cash", hint: "Already paid by hand", icon: Banknote },
-  ];
-
-  return (
-    <Dialog open={!!submission} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Pay farmer</DialogTitle>
-          <DialogDescription>
-            {submission.acceptedQty} {submission.productName} × {rwf(submission.acceptedPrice)}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          <div className="flex items-center justify-between rounded-lg bg-green-50 px-3 py-3">
-            <span className="text-sm text-green-800">Amount</span>
-            <span className="text-xl font-bold text-green-800">{rwf(submission.totalAmount)}</span>
-          </div>
-          <div className={`grid gap-2 ${options.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
-            {options.map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                onClick={() => setMethod(option.key)}
-                className={`flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors cursor-pointer ${
-                  method === option.key
-                    ? "border-green-600 bg-green-50 ring-1 ring-green-600"
-                    : "border-gray-300 hover:border-green-300"
-                }`}
-              >
-                <option.icon className="h-4 w-4 text-green-700" />
-                <span className="text-sm font-semibold text-gray-900">{option.label}</span>
-                <span className="text-xs text-gray-500">{option.hint}</span>
-              </button>
-            ))}
-          </div>
-          {(method === "MOMO" || method === "MVEND") && (
-            <div className="space-y-1.5">
-              <Label htmlFor="pay-phone">MoMo number</Label>
-              <Input
-                id="pay-phone"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="078XXXXXXX"
-                disabled={saving}
-              />
-            </div>
-          )}
-          <p className="text-xs text-gray-500">
-            Once paid, the amount is added to Food Bundles&apos; expenses.
-          </p>
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
-          <Button
-            onClick={submit}
-            disabled={saving || (method !== "CASH" && !phone.trim())}
-            className="bg-green-600 hover:bg-green-700"
-          >
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {method === "CASH" ? "Record cash payment" : `Send ${rwf(submission.totalAmount)}`}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
+// Stage 4 (pay the farmer) lives in its own file
+export { PaySubmissionModal } from "./PaySubmissionModal";

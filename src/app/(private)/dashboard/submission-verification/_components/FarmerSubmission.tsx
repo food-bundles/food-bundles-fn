@@ -1,5 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Loader2 } from "lucide-react";
 import {
   agreedPriceOf,
   askedPriceOf,
@@ -78,23 +79,37 @@ export default function FarmerSubmission({ initialSubmissions = [] }: FarmerSubm
   const canSetPrice = can("farmer_submissions", "set_price");
   const canSeeFarmers = can("farmers");
 
-  const fetchSubmissions = useCallback(async () => {
+  /** quiet: an automatic refresh (no spinner, no error toasts) */
+  const fetchSubmissions = useCallback(async (quiet = false) => {
     try {
-      setLoading(true);
+      if (!quiet) setLoading(true);
       const response = await submissionService.getAllSubmissions({ page: 1, limit: 200 });
       if (response.success) setSubmissions(response.data);
-      else toast.error("Failed to fetch submissions");
+      else if (!quiet) toast.error("Failed to fetch submissions");
     } catch (error) {
       console.error("Error fetching submissions:", error);
-      toast.error("Error fetching submissions");
+      if (!quiet) toast.error("Error fetching submissions");
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     if (initialSubmissions.length === 0) fetchSubmissions();
   }, [fetchSubmissions, initialSubmissions.length]);
+
+  // Cards move on their own (e.g. to Paid once the payment is confirmed) while the page is open
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState === "visible") void fetchSubmissions(true);
+    };
+    const timer = setInterval(tick, 15_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [fetchSubmissions]);
 
   const byStage = useMemo(() => {
     const groups = Object.fromEntries(STAGE_TABS.map((t) => [t.key, [] as SubmissionType[]])) as Record<
@@ -329,6 +344,11 @@ export default function FarmerSubmission({ initialSubmissions = [] }: FarmerSubm
                       >
                         Verify (weigh)
                       </button>
+                    )}
+                    {s.status === "VERIFIED" && (s.payouts || []).some((p) => ["PENDING", "PROCESSING"].includes(p.status)) && (
+                      <span className="inline-flex items-center gap-1.5 rounded bg-blue-50 px-3 py-1.5 text-xs sm:text-sm text-blue-800">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Payment sent, waiting for confirmation
+                      </span>
                     )}
                     {s.status === "VERIFIED" && canPay && !(s.payouts || []).some((p) => ["PENDING", "PROCESSING"].includes(p.status)) && (
                       <button

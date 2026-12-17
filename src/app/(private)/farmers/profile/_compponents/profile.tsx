@@ -27,7 +27,8 @@ import { showToast } from "@/lib/toast";
 const personalSchema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Enter a valid email"),
-  phone: z.string().min(9, "Enter a valid phone number"),
+  // Changed only with a code (Identity card), so not checked here
+  phone: z.string(),
 });
 
 const farmingSchema = z.object({
@@ -263,15 +264,18 @@ export default function FarmerProfile() {
                 {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
               </div>
               <div>
-                <Label htmlFor="phone">Phone Number *</Label>
+                <Label htmlFor="phone">Phone Number</Label>
                 <Input
                   id="phone"
                   value={personal.phone}
-                  onChange={(e) => setPersonal((p) => ({ ...p, phone: e.target.value }))}
-                  disabled={!isEditing}
-                  placeholder="e.g. 07XX XXX XXX"
+                  readOnly
+                  disabled
+                  placeholder="Not added yet"
                   className="mt-2"
                 />
+                <p className="mt-1 text-xs text-gray-500">
+                  You are paid on this number. Add or change it in Identity below: we send a code to the number.
+                </p>
                 {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone}</p>}
               </div>
               <div className="md:col-span-2">

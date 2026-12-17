@@ -6,6 +6,7 @@ import { walletService, TopUpWalletData, WalletTransactionFilters, AdminWalletFi
 import { paymentMethodService, PaymentMethod } from "@/app/services/paymentMethodService";
 import { useWalletWebSocket } from "@/hooks/useWalletWebSocket";
 import { useAuth } from "@/app/contexts/auth-context";
+import { canTeam } from "@/lib/team-permissions";
 
 export interface Wallet {
   id: string;
@@ -87,7 +88,11 @@ export function WalletProvider({ children }: WalletProviderProps) {
     setError(null);
   }, []);
 
+  // A team member without "see the wallet" never asks for it (no refusal shown)
+  const mayViewWallet = canTeam(user, "wallet.view");
+
   const getMyWallet = useCallback(async () => {
+    if (!mayViewWallet) return { data: null };
     try {
       setLoading(true);
       const response = await walletService.getMyWallet();
@@ -102,7 +107,7 @@ export function WalletProvider({ children }: WalletProviderProps) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [mayViewWallet]);
 
   const createWallet = useCallback(async () => {
     try {
@@ -236,7 +241,7 @@ export function WalletProvider({ children }: WalletProviderProps) {
   }, []);
 
   useEffect(() => {
-    if (walletUpdates.length > 0) {
+    if (walletUpdates.length > 0 && mayViewWallet) {
       const latestUpdate = walletUpdates[walletUpdates.length - 1];
       
       if (latestUpdate.action === "TOP_UP") {
@@ -259,7 +264,7 @@ export function WalletProvider({ children }: WalletProviderProps) {
         window.dispatchEvent(new CustomEvent('walletTransactionUpdate'));
       }
     }
-  }, [walletUpdates]);
+  }, [walletUpdates, mayViewWallet]);
 
   const contextValue: WalletContextType = {
     // State

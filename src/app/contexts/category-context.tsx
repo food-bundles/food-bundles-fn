@@ -21,6 +21,8 @@ export interface Category {
   isActive?: boolean;
   /** Shown in the public shop to visitors who are not logged in */
   showToGuests?: boolean;
+  /** Farmers can see and sell it (per-farmer exceptions apart) */
+  showToFarmers?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

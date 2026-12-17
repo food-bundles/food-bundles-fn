@@ -15,6 +15,7 @@ import {
   StatisticsResponse,
 } from "@/app/services/orderService";
 import { useAuth } from "./auth-context";
+import { canTeam } from "@/lib/team-permissions";
 
 interface OrderContextType {
   orders: Order[];
@@ -248,6 +249,8 @@ export function OrderProvider({ children }: OrderProviderProps) {
   }, []);
 
   const refreshOrders = useCallback(async () => {
+    // A team member without "see orders" doesn't load them
+    if (!canTeam(user, "orders.view")) return;
     try {
       if (user?.role === "ADMIN") {
         await getAllOrders();
@@ -258,11 +261,12 @@ export function OrderProvider({ children }: OrderProviderProps) {
       // Silently handle errors in refresh to prevent crashes
       console.warn('Failed to refresh orders:', error);
     }
-  }, [user?.role, getAllOrders, getMyOrders]);
+  }, [user, getAllOrders, getMyOrders]);
 
   const refreshStatistics = useCallback(async () => {
+    if (!canTeam(user, "orders.view")) return;
     await getOrderStatistics();
-  }, [getOrderStatistics]);
+  }, [getOrderStatistics, user]);
 
   React.useEffect(() => {
     if (isAuthenticated) {
