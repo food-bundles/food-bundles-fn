@@ -31,10 +31,13 @@ export function ChatLauncher() {
     return null; // Hide for FARMER, TRADER, ADMIN, etc.
   }
 
+  // F7: Position above ContactPill to avoid overlap
+  // ContactPill is at bottom-4 (16px), height ~44px
+  // Position launcher at bottom-[72px] (16px + 44px + 12px gap = 72px from bottom)
   return (
     <button
       onClick={() => open()}
-      className="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-50 
+      className="fixed bottom-[72px] right-4 md:bottom-[80px] md:right-8 z-50 
                  w-14 h-14 md:w-16 md:h-16 
                  bg-[#0F6B4C] hover:bg-[#0A4F38] 
                  text-white rounded-full 

@@ -20,6 +20,7 @@ import {
   migrateLegacyContent,
   assertNoInternalData,
 } from "@/lib/ai/validation";
+import { MarkdownRenderer } from "./MarkdownRenderer";
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -28,7 +29,7 @@ interface MessageBubbleProps {
 export function MessageBubble({ message }: MessageBubbleProps) {
   const { role, content, timestamp, data, loginRequired, error, suggestions } =
     message;
-  const { sendMessage, reset } = useChatbot();
+  const { sendMessage, sendEvent, reset } = useChatbot();
 
   // Phase 1: Migrate legacy content that embeds JSON blocks
   // This handles old messages in history without breaking them
@@ -132,12 +133,10 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           />
         </div>
         <div className="space-y-3 w-full">
-          {/* Text content */}
+          {/* Text content - F3: Markdown rendering */}
           {displayContent && (
             <div className="bg-[#F4F6F5] dark:bg-[#5B6B63] text-[#0E1A14] dark:text-white px-5 py-3 rounded-[20px] rounded-tl-sm max-w-full">
-              <p className="text-[15px] leading-[20px] whitespace-pre-wrap break-words">
-                {displayContent}
-              </p>
+              <MarkdownRenderer content={displayContent} />
               <time
                 className="text-[12px] opacity-60 mt-1.5 block"
                 style={{ fontFeatureSettings: '"tnum"' }}
@@ -150,7 +149,12 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           {/* Structured data rendering - Phase 5: Remove min-width, let it be responsive */}
           {displayData && (
             <div className="w-full overflow-hidden">
-              <RichDataRenderer data={displayData} />
+              <RichDataRenderer
+                data={displayData}
+                onAddToCart={(productId, quantity) => {
+                  sendEvent("add_to_cart", { productId, quantity });
+                }}
+              />
             </div>
           )}
 

@@ -9,11 +9,14 @@ import React from "react";
 import type { DataBlock } from "@/lib/ai/types";
 import { ProductGrid } from "./ProductGrid";
 import { CartSummaryCard } from "./CartSummaryCard";
+import { OrderBlock } from "./OrderBlock";
+import { OrderListBlock } from "./OrderListBlock";
+import { LinkListBlock } from "./LinkListBlock";
 import { AlertCircle } from "lucide-react";
 
 interface RichDataRendererProps {
   data: DataBlock;
-  onAddToCart?: (productId: string) => void;
+  onAddToCart?: (productId: string, quantity: number) => void;
   onRemoveCartItem?: (itemId: string) => void;
   onUpdateQuantity?: (itemId: string, quantity: number) => void;
 }
@@ -40,8 +43,7 @@ export const RichDataRenderer: React.FC<RichDataRendererProps> = ({
       );
 
     case "orders":
-      // For now, render orders as simple cards
-      // TODO: Implement OrdersListCard component
+      // Legacy: orders block used for list
       return (
         <div className="space-y-3">
           {data.orders.map((order) => (
@@ -77,6 +79,16 @@ export const RichDataRenderer: React.FC<RichDataRendererProps> = ({
           ))}
         </div>
       );
+
+    // F7: New block types
+    case "order":
+      return <OrderBlock order={data} />;
+
+    case "order_list":
+      return <OrderListBlock orders={data.orders} />;
+
+    case "link_list":
+      return <LinkListBlock links={data.links} />;
 
     case "error":
       // Phase 1: Friendly error message, NEVER raw JSON

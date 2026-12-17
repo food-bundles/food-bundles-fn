@@ -22,9 +22,13 @@ import {
   isNativeChatEnabled,
   getResumeToken,
   clearResumeToken,
+  getConversationId,
+  getAnonToken,
+  clearAnonToken,
+  saveResumeToken,
 } from "@/lib/ai/storage";
 import { useRouter } from "next/navigation";
-import { saveResumeToken } from "@/lib/ai/storage";
+import { agentClient } from "@/lib/ai/client";
 
 interface ChatbotContextType {
   // State
@@ -43,6 +47,11 @@ interface ChatbotContextType {
   open: (options?: { prefill?: string }) => void;
   close: () => void;
   sendMessage: (message: string) => Promise<void>;
+  sendEvent: (
+    eventType: string,
+    eventData?: any,
+    displayMessage?: string,
+  ) => Promise<void>;
   confirmProposal: (
     idempotencyKey?: string,
   ) => Promise<{ success: boolean; error?: string; data?: any }>;
@@ -51,6 +60,7 @@ interface ChatbotContextType {
   reset: () => void;
   setDraft: (message: string) => void;
   loadDraft: () => string | null;
+  startNewConversation: () => void; // F1
 }
 
 const ChatbotContext = createContext<ChatbotContextType | undefined>(undefined);
@@ -92,6 +102,43 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
   };
 
   const agentChat = useAgentChat(options);
+
+  /**
+   * F1: Restore conversation on mount
+   */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const savedConversationId = getConversationId();
+    if (savedConversationId && agentChat.messages.length === 0) {
+      // Load the conversation
+      agentChat.loadConversation(savedConversationId);
+    }
+  }, []);
+
+  /**
+   * F1: Claim guest conversation after login
+   */
+  useEffect(() => {
+    if (!isAuthenticated || typeof window === "undefined") return;
+
+    const anonToken = getAnonToken();
+    const conversationId = getConversationId();
+
+    if (anonToken && conversationId) {
+      // User just logged in and has a guest conversation - claim it
+      agentClient
+        .claimConversation({ conversationId, anonToken })
+        .then(() => {
+          console.log("[Chatbot] Conversation claimed successfully");
+          clearAnonToken(); // Clear the anon token after successful claim
+        })
+        .catch((error) => {
+          console.error("[Chatbot] Failed to claim conversation:", error);
+          // Don't block the user, just log the error
+        });
+    }
+  }, [isAuthenticated]);
 
   /**
    * Check for pending action resume after login
@@ -164,6 +211,21 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
   );
 
   /**
+   * Send event (wraps agentChat with cart refresh)
+   */
+  const sendEvent = useCallback(
+    async (eventType: string, eventData?: any, displayMessage?: string) => {
+      await agentChat.sendEvent(eventType, eventData, displayMessage);
+
+      // Refresh cart if event is add_to_cart
+      if (eventType === "add_to_cart") {
+        await refreshCart(true); // silent refresh
+      }
+    },
+    [agentChat, refreshCart],
+  );
+
+  /**
    * Confirm proposal (wraps agentChat with cart refresh)
    */
   const confirmProposal = useCallback(
@@ -229,6 +291,13 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
     return agentChat.loadDraft();
   }, [agentChat]);
 
+  /**
+   * F1: Start new conversation
+   */
+  const startNewConversation = useCallback(() => {
+    agentChat.startNewConversation();
+  }, [agentChat]);
+
   const value: ChatbotContextType = {
     // State
     isOpen,
@@ -246,12 +315,14 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
     open,
     close,
     sendMessage,
+    sendEvent,
     confirmProposal,
     cancelProposal,
     cancelClarification,
     reset,
     setDraft,
     loadDraft,
+    startNewConversation,
   };
 
   return (

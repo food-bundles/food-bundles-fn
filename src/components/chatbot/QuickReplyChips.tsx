@@ -1,9 +1,8 @@
 /**
  * QuickReplyChips
  *
- * Contextual quick-reply suggestions shown after assistant messages.
- * Uses backend suggestions[] array when available, otherwise generates
- * sensible defaults based on response type.
+ * F7: Backend-driven suggestions only. No defaults.
+ * Shows contextual quick-reply suggestions from backend suggestions[] array.
  */
 
 "use client";
@@ -17,28 +16,13 @@ interface QuickReplyChipsProps {
   onSelect: (text: string) => void;
 }
 
-/**
- * Default suggestions based on response type
- */
-const DEFAULT_SUGGESTIONS: Record<string, string[]> = {
-  products: ["Show in-stock only", "View my cart", "Filter by price"],
-  cart: ["Proceed to checkout", "Browse more products", "Clear cart"],
-  orders: ["Track my order", "Browse products", "View my cart"],
-  proposal: ["Yes, confirm", "No, cancel", "Tell me more"],
-  message: ["Browse products", "View my cart", "My orders", "Help"],
-};
-
 export function QuickReplyChips({
   suggestions,
   responseType = "message",
   onSelect,
 }: QuickReplyChipsProps) {
-  // If suggestions explicitly provided (even if empty), use them
-  // If undefined, use defaults based on responseType
-  const chips =
-    suggestions !== undefined
-      ? suggestions
-      : DEFAULT_SUGGESTIONS[responseType] || DEFAULT_SUGGESTIONS.message;
+  // F7: Only show backend-provided suggestions, no defaults
+  const chips = suggestions || [];
 
   // Limit to 4 chips max
   const displayChips = chips.slice(0, 4);

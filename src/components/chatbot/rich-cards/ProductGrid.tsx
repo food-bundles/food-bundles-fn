@@ -19,11 +19,12 @@ interface Product {
   productImage?: string;
   unitPrice?: number;
   discountPercentage?: number;
+  minQty?: number;
 }
 
 interface ProductGridProps {
   products: Product[];
-  onAddToCart?: (productId: string) => void;
+  onAddToCart?: (productId: string, quantity: number) => void;
 }
 
 export function ProductGrid({ products, onAddToCart }: ProductGridProps) {

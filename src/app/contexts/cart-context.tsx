@@ -103,7 +103,7 @@ interface CartContextType {
   totalAmount: number;
   /** True while the cart only lives in this browser (visitor not logged in) */
   isGuestCart: boolean;
-  refreshCart: () => Promise<void>;
+  refreshCart: (silent?: boolean) => Promise<void>;
   addToCart: (productId: string, quantity: number, product?: GuestProductInfo) => Promise<boolean>;
   updateCartItem: (cartItemId: string, quantity: number) => Promise<boolean>;
   removeCartItem: (cartItemId: string) => Promise<boolean>;

@@ -10,6 +10,7 @@ const STORAGE_KEYS = {
   CONVERSATION_ID: "ai-conversation-id",
   RESUME_TOKEN: "ai-resume-token",
   DRAFT_MESSAGE: "ai-draft-message",
+  ANON_TOKEN: "ai-anon-token", // F1: Guest anonymous token
 
   // LocalStorage (persistent)
   CHAT_OPEN_PREF: "ai-chat-open-pref",
@@ -97,6 +98,32 @@ export function clearDraftMessage(): void {
     sessionStorage.removeItem(STORAGE_KEYS.DRAFT_MESSAGE);
   } catch (error) {
     console.warn("[AI Storage] Failed to clear draft message:", error);
+  }
+}
+
+// F1: Anonymous token for guests
+export function saveAnonToken(anonToken: string): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.ANON_TOKEN, anonToken);
+  } catch (error) {
+    console.warn("[AI Storage] Failed to save anon token:", error);
+  }
+}
+
+export function getAnonToken(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.ANON_TOKEN);
+  } catch (error) {
+    console.warn("[AI Storage] Failed to get anon token:", error);
+    return null;
+  }
+}
+
+export function clearAnonToken(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.ANON_TOKEN);
+  } catch (error) {
+    console.warn("[AI Storage] Failed to clear anon token:", error);
   }
 }
 
@@ -202,4 +229,5 @@ export function clearAllAiStorage(): void {
   clearConversationId();
   clearResumeToken();
   clearDraftMessage();
+  clearAnonToken();
 }

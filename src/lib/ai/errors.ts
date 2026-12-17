@@ -110,7 +110,7 @@ export function mapHttpError(status: number, responseData?: any): AgentApiError 
         ERROR_CODES.UNKNOWN,
         `An unexpected error occurred (${status}).`,
         status,
-        RETRY_CONFIG.retryableStatusCodes.includes(status)
+        (RETRY_CONFIG.retryableStatusCodes as readonly number[]).includes(status)
       );
   }
 }
@@ -154,12 +154,12 @@ export function shouldRetry(error: AgentApiError, attempt: number): boolean {
   }
   
   // Never retry these
-  if ([
+  if (([
     ERROR_CODES.ABORTED,
     ERROR_CODES.UNAUTHORIZED,
     ERROR_CODES.FORBIDDEN,
     ERROR_CODES.VALIDATION_ERROR,
-  ].includes(error.code as ErrorCode)) {
+  ] as ErrorCode[]).includes(error.code as ErrorCode)) {
     return false;
   }
   
@@ -185,9 +185,9 @@ export function getErrorMessage(error: AgentApiError): string {
  * Check if error should show retry button
  */
 export function isRetryable(error: AgentApiError): boolean {
-  return error.retryable && ![
+  return error.retryable && !([
     ERROR_CODES.ABORTED,
     ERROR_CODES.UNAUTHORIZED,
     ERROR_CODES.FORBIDDEN,
-  ].includes(error.code as ErrorCode);
+  ] as ErrorCode[]).includes(error.code as ErrorCode);
 }

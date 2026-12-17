@@ -39,10 +39,15 @@ export type UserRole =
 export interface AgentRequest {
   message: string;
   conversationId?: string;
+  event?: {
+    type: "add_to_cart" | "form_done" | "clarification_response";
+    data?: any;
+  };
   context?: {
     recentOrders?: any[];
     cartItems?: any[];
   };
+  anonToken?: string; // F1: Guest token
 }
 
 export interface ConfirmActionRequest {
@@ -192,7 +197,14 @@ export type MessageRole = "user" | "assistant" | "system";
 // Structured Data Blocks (Phase 1: Separate content from data)
 // ============================================================================
 
-export type DataBlock = ProductsBlock | CartBlock | OrdersBlock | ErrorBlock;
+export type DataBlock =
+  | ProductsBlock
+  | CartBlock
+  | OrdersBlock
+  | ErrorBlock
+  | OrderBlock
+  | OrderListBlock
+  | LinkListBlock;
 
 export interface ProductsBlock {
   type: "products";
@@ -205,6 +217,7 @@ export interface ProductsBlock {
     inStock: boolean;
     productImage?: string;
     discountPercentage: number;
+    minQty?: number;
   }>;
   total?: number;
 }
@@ -243,6 +256,44 @@ export interface ErrorBlock {
   type: "error";
   code: string;
   message: string;
+}
+
+// F7: New block types per AI-V2-PLAN.md section 3
+export interface OrderBlock {
+  type: "order";
+  orderNumber: string;
+  status: string;
+  paymentStatus?: string;
+  total: number;
+  currency: string;
+  createdAt: string;
+  items: Array<{
+    id: string;
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    subtotal: number;
+    image?: string;
+  }>;
+}
+
+export interface OrderListBlock {
+  type: "order_list";
+  orders: Array<{
+    orderNumber: string;
+    status: string;
+    total: number;
+    createdAt: string;
+    itemCount?: number;
+  }>;
+}
+
+export interface LinkListBlock {
+  type: "link_list";
+  links: Array<{
+    label: string;
+    href: string; // Internal route or https://
+  }>;
 }
 
 export interface ChatMessage {
@@ -349,4 +400,47 @@ export interface HttpErrorResponse {
     message: string;
   };
   message?: string; // Fallback if error object missing
+}
+
+// ============================================================================
+// F1: Conversation Management Types
+// ============================================================================
+
+export interface Conversation {
+  id: string;
+  userId?: string;
+  createdAt: string;
+  updatedAt: string;
+  lastMessageAt?: string;
+  messageCount: number;
+  preview?: string; // Last message preview
+}
+
+export interface ConversationListResponse {
+  conversations: Conversation[];
+  total: number;
+}
+
+export interface ConversationMessage {
+  id: string;
+  conversationId: string;
+  role: MessageRole;
+  content: string;
+  data?: DataBlock;
+  createdAt: string;
+}
+
+export interface ConversationMessagesResponse {
+  messages: ConversationMessage[];
+  hasMore: boolean;
+}
+
+export interface ClaimConversationRequest {
+  conversationId: string;
+  anonToken: string;
+}
+
+export interface ClaimConversationResponse {
+  success: true;
+  message: string;
 }

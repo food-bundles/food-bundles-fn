@@ -9,13 +9,14 @@
 
 import React, { useEffect, useRef } from "react";
 import { useChatbot } from "./ChatbotProvider";
-import { X, Minimize2 } from "lucide-react";
+import { X, Minimize2, Plus } from "lucide-react";
 import { MessageList } from "./MessageList";
 import { Composer } from "./Composer";
 import "@/styles/chatbot-tokens.css";
 
 export function ChatWindow() {
-  const { isOpen, isEnabled, close } = useChatbot();
+  const { isOpen, isEnabled, close, startNewConversation, messages } =
+    useChatbot();
   const windowRef = useRef<HTMLDivElement>(null);
 
   // Focus trap and escape key handling
@@ -89,6 +90,37 @@ export function ChatWindow() {
           </div>
 
           <div className="flex items-center gap-1">
+            {/* F1: New chat button (only show if messages exist) */}
+            {messages.length > 0 && (
+              <button
+                onClick={() => {
+                  if (
+                    confirm(
+                      "Start a new conversation? Your current chat will be saved.",
+                    )
+                  ) {
+                    startNewConversation();
+                  }
+                }}
+                className="p-2 rounded transition-colors
+                           focus:outline-none focus:ring-2 focus:ring-white/50"
+                style={{
+                  color: "white",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor =
+                    "var(--chatbot-green-dark)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = "transparent";
+                }}
+                aria-label="New conversation"
+                title="Start new conversation"
+                type="button"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            )}
             <button
               onClick={close}
               className="p-2 rounded transition-colors

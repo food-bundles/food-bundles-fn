@@ -1,16 +1,16 @@
 /**
- * ProductCard
+ * ProductCard - AI Chat Version
  *
- * Rich card display for product data returned by the AI.
- * Shows product image, name, price, and add-to-cart button.
- * Updated with FoodBundles design system.
+ * F4: Single-column list card with 72px image left, quantity stepper,
+ * working Add button that sends event add_to_cart {productId, qty}.
+ * Per AI-V2-PLAN.md section 9.
  */
 
 "use client";
 
 import React from "react";
 import Image from "next/image";
-import { ShoppingCart, Package } from "lucide-react";
+import { ShoppingCart, Package, Plus, Minus } from "lucide-react";
 import "@/styles/chatbot-tokens.css";
 
 interface ProductCardProps {
@@ -23,8 +23,9 @@ interface ProductCardProps {
     productImage?: string;
     unitPrice?: number;
     discountPercentage?: number;
+    minQty?: number; // Minimum quantity allowed
   };
-  onAddToCart?: (productId: string) => void;
+  onAddToCart?: (productId: string, quantity: number) => void;
 }
 
 export function ProductCard({ product, onAddToCart }: ProductCardProps) {
@@ -39,6 +40,7 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
     productImage,
     unitPrice,
     discountPercentage,
+    minQty = 1,
   } = product;
 
   const finalPrice =
@@ -46,36 +48,46 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
       ? unitPrice * (1 - discountPercentage / 100)
       : unitPrice;
 
+  // Determine step based on unit (0.5 for kg, otherwise 1)
+  const step = unit.toLowerCase() === "kg" ? 0.5 : 1;
+  const [quantity, setQuantity] = React.useState(Math.max(minQty, step));
+
+  const handleIncrement = () => {
+    setQuantity((prev) => prev + step);
+  };
+
+  const handleDecrement = () => {
+    setQuantity((prev) => Math.max(minQty, prev - step));
+  };
+
   const handleAddToCart = async () => {
     if (!onAddToCart || !inStock) return;
 
     setIsLoading(true);
     try {
-      await onAddToCart(id);
+      await onAddToCart(id, quantity);
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="bg-white dark:bg-[var(--chatbot-ink)] rounded-[var(--chatbot-radius-20)] border border-gray-200 dark:border-[var(--chatbot-muted)] overflow-hidden hover:shadow-md transition-shadow">
-      {/* Product Image - Phase 4: Fixed to 4:3 aspect ratio, max 120px, lazy loading */}
-      <div
-        className="relative w-full"
-        style={{ paddingTop: "75%", maxHeight: "120px" }}
-      >
-        {/* 4:3 aspect ratio = 75% padding */}
-        <div className="absolute inset-0 bg-[var(--chatbot-background)] dark:bg-[var(--chatbot-green-dark)]">
+    <div className="bg-white dark:bg-[var(--chatbot-ink)] rounded-[var(--chatbot-radius-20)] border border-gray-200 dark:border-[var(--chatbot-muted)] p-3 hover:shadow-md transition-shadow">
+      {/* F4: Single-column layout - image 72px left */}
+      <div className="flex gap-3">
+        {/* Product Image - 72px square */}
+        <div
+          className="relative flex-shrink-0 bg-[var(--chatbot-background)] dark:bg-[var(--chatbot-green-dark)] rounded-[var(--chatbot-radius-12)] overflow-hidden"
+          style={{ width: "72px", height: "72px" }}
+        >
           {productImage ? (
             <Image
               src={productImage}
               alt={productName}
               fill
-              className="object-contain p-2"
-              sizes="(max-width: 768px) 50vw, 200px"
+              className="object-contain p-1"
+              sizes="72px"
               loading="lazy"
-              placeholder="blur"
-              blurDataURL="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIwIiBoZWlnaHQ9IjI0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMzIwIiBoZWlnaHQ9IjI0MCIgZmlsbD0iI0Y0RjZGNSIvPjwvc3ZnPg=="
               onError={(e) => {
                 e.currentTarget.style.display = "none";
                 const fallback = e.currentTarget.parentElement?.querySelector(
@@ -85,127 +97,158 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
               }}
             />
           ) : null}
-          {/* Fallback icon - shown if no image or image error */}
+          {/* Fallback icon */}
           <div
             className={`h-full flex items-center justify-center fallback-icon ${productImage ? "hidden" : ""}`}
           >
             <Package
-              className="w-12 h-12 text-[var(--chatbot-muted)]"
+              className="w-8 h-8 text-[var(--chatbot-muted)]"
               strokeWidth={2}
             />
           </div>
 
-          {/* Discount Badge - Phase 4: Green tint with green-dark text */}
+          {/* Discount Badge */}
           {discountPercentage && discountPercentage > 0 && (
             <div
-              className="absolute top-2 right-2 px-3 py-1.5 rounded-[var(--chatbot-radius-12)] font-semibold"
+              className="absolute top-1 right-1 px-1.5 py-0.5 rounded-[var(--chatbot-radius-8)] font-semibold text-[10px] leading-tight"
               style={{
                 backgroundColor: "var(--chatbot-green-tint)",
                 color: "var(--chatbot-green-dark)",
-                fontSize: "var(--chatbot-text-13)",
               }}
             >
               -{discountPercentage}%
             </div>
           )}
-
-          {/* Stock Status */}
-          {!inStock && (
-            <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-              <span
-                className="bg-[var(--chatbot-ink)] text-white px-4 py-2 rounded-[var(--chatbot-radius-16)] font-medium"
-                style={{ fontSize: "var(--chatbot-text-15)" }}
-              >
-                Out of Stock
-              </span>
-            </div>
-          )}
         </div>
-      </div>
 
-      {/* Product Info */}
-      <div className="p-4">
-        <h4
-          className="font-semibold leading-[22px] text-[var(--chatbot-ink)] dark:text-white mb-2 line-clamp-2"
-          style={{ fontSize: "var(--chatbot-text-17)" }}
-        >
-          {productName}
-        </h4>
+        {/* Product Info - Flex grow */}
+        <div className="flex-1 min-w-0">
+          {/* Name - up to 2 lines */}
+          <h4
+            className="font-semibold leading-[20px] text-[var(--chatbot-ink)] dark:text-white mb-1 line-clamp-2"
+            style={{ fontSize: "var(--chatbot-text-15)" }}
+          >
+            {productName}
+          </h4>
 
-        {/* Phase 4: Fixed price format - currency FIRST */}
-        <div className="flex items-baseline gap-2 mb-1">
-          {unitPrice && (
-            <>
-              <span
-                className="font-semibold text-[var(--chatbot-ink)] dark:text-white"
-                style={{
-                  fontSize: "var(--chatbot-text-20)",
-                  fontFeatureSettings: '"tnum"',
-                }}
-              >
-                {currency} {finalPrice?.toLocaleString()}
-              </span>
-              {discountPercentage && discountPercentage > 0 && (
+          {/* Price on one line */}
+          <div className="flex items-baseline gap-2 mb-1">
+            {unitPrice && (
+              <>
                 <span
-                  className="text-[var(--chatbot-muted)] line-through"
+                  className="font-semibold text-[var(--chatbot-ink)] dark:text-white whitespace-nowrap"
                   style={{
-                    fontSize: "var(--chatbot-text-13)",
+                    fontSize: "var(--chatbot-text-17)",
                     fontFeatureSettings: '"tnum"',
                   }}
                 >
-                  {currency} {unitPrice.toLocaleString()}
+                  {currency} {finalPrice?.toLocaleString()}
                 </span>
-              )}
-            </>
+                {discountPercentage && discountPercentage > 0 && (
+                  <span
+                    className="text-[var(--chatbot-muted)] line-through whitespace-nowrap"
+                    style={{
+                      fontSize: "var(--chatbot-text-13)",
+                      fontFeatureSettings: '"tnum"',
+                    }}
+                  >
+                    {currency} {unitPrice.toLocaleString()}
+                  </span>
+                )}
+                <span
+                  className="text-[var(--chatbot-muted)] whitespace-nowrap"
+                  style={{ fontSize: "var(--chatbot-text-13)" }}
+                >
+                  / {unit}
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* Quantity Stepper + Add Button */}
+          {inStock ? (
+            <div className="flex items-center gap-2 mt-2">
+              {/* Quantity Stepper */}
+              <div className="flex items-center bg-[var(--chatbot-background)] dark:bg-[var(--chatbot-muted)] rounded-[var(--chatbot-radius-12)] border border-gray-200 dark:border-[var(--chatbot-muted)]">
+                <button
+                  type="button"
+                  onClick={handleDecrement}
+                  disabled={quantity <= minQty}
+                  className="p-2 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors rounded-l-[var(--chatbot-radius-12)]"
+                  style={{ minWidth: "36px", minHeight: "36px" }}
+                  aria-label="Decrease quantity"
+                >
+                  <Minus className="w-4 h-4" strokeWidth={2} />
+                </button>
+                <span
+                  className="px-3 font-semibold text-[var(--chatbot-ink)] dark:text-white min-w-[44px] text-center"
+                  style={{
+                    fontSize: "var(--chatbot-text-15)",
+                    fontFeatureSettings: '"tnum"',
+                  }}
+                >
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleIncrement}
+                  className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors rounded-r-[var(--chatbot-radius-12)]"
+                  style={{ minWidth: "36px", minHeight: "36px" }}
+                  aria-label="Increase quantity"
+                >
+                  <Plus className="w-4 h-4" strokeWidth={2} />
+                </button>
+              </div>
+
+              {/* Add Button - min 44px tap target */}
+              <button
+                onClick={handleAddToCart}
+                disabled={isLoading}
+                className="flex-1 text-white font-semibold rounded-[var(--chatbot-radius-12)] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                style={{
+                  minHeight: "36px",
+                  fontSize: "var(--chatbot-text-15)",
+                  backgroundColor: isLoading
+                    ? "var(--chatbot-muted)"
+                    : "var(--chatbot-brand-green)",
+                  cursor: isLoading ? "not-allowed" : "pointer",
+                }}
+                onMouseEnter={(e) => {
+                  if (!isLoading) {
+                    e.currentTarget.style.backgroundColor =
+                      "var(--chatbot-green-dark)";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isLoading) {
+                    e.currentTarget.style.backgroundColor =
+                      "var(--chatbot-brand-green)";
+                  }
+                }}
+                type="button"
+              >
+                {isLoading ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Adding...</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingCart className="w-4 h-4" strokeWidth={2} />
+                    <span>Add</span>
+                  </>
+                )}
+              </button>
+            </div>
+          ) : (
+            <div
+              className="mt-2 text-center py-2 bg-gray-100 dark:bg-gray-800 rounded-[var(--chatbot-radius-12)] text-[var(--chatbot-muted)] font-medium"
+              style={{ fontSize: "var(--chatbot-text-13)" }}
+            >
+              Out of Stock
+            </div>
           )}
         </div>
-        <span
-          className="text-[var(--chatbot-muted)] block mb-3"
-          style={{ fontSize: "var(--chatbot-text-13)" }}
-        >
-          per {unit}
-        </span>
-
-        {/* Add to Cart Button - Phase 4: Single word "Add", min 44px tap target */}
-        <button
-          onClick={handleAddToCart}
-          disabled={!inStock || isLoading}
-          className="w-full text-white font-semibold rounded-[var(--chatbot-radius-16)] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
-          style={{
-            minHeight: "var(--chatbot-tap-min)",
-            fontSize: "var(--chatbot-text-17)",
-            backgroundColor:
-              !inStock || isLoading
-                ? "var(--chatbot-muted)"
-                : "var(--chatbot-brand-green)",
-            cursor: !inStock || isLoading ? "not-allowed" : "pointer",
-          }}
-          onMouseEnter={(e) => {
-            if (inStock && !isLoading) {
-              e.currentTarget.style.backgroundColor =
-                "var(--chatbot-green-dark)";
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (inStock && !isLoading) {
-              e.currentTarget.style.backgroundColor =
-                "var(--chatbot-brand-green)";
-            }
-          }}
-          type="button"
-        >
-          {isLoading ? (
-            <>
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              <span>Adding...</span>
-            </>
-          ) : (
-            <>
-              <ShoppingCart className="w-5 h-5" strokeWidth={2} />
-              <span>{inStock ? "Add" : "Out of Stock"}</span>
-            </>
-          )}
-        </button>
       </div>
     </div>
   );

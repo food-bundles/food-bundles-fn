@@ -32,6 +32,9 @@ import {
   saveDraftMessage,
   getDraftMessage,
   clearDraftMessage,
+  saveAnonToken,
+  getAnonToken,
+  clearAnonToken,
 } from "./storage";
 import { parseDataBlock } from "./validation";
 
@@ -335,9 +338,117 @@ export function useAgentChat(options: UseAgentChatOptions = {}) {
           {
             message: message.trim(),
             conversationId: state.conversationId || undefined,
+            anonToken: getAnonToken() || undefined,
           },
           abortControllerRef.current.signal,
         );
+
+        // F1: Save anonToken if provided (first message for guests)
+        const anonToken = (response as { anonToken?: unknown }).anonToken;
+        if (typeof anonToken === "string" && anonToken) {
+          saveAnonToken(anonToken);
+        }
+
+        handleAgentResponse(response);
+      } catch (error: any) {
+        // Aborted - user closed chat
+        if (error.name === "AbortError") {
+          setState((prev) => ({ ...prev, status: "idle" }));
+          return;
+        }
+
+        // Network/API error
+        const errorMessage = getErrorMessage(error);
+        const retryable = isRetryable(error);
+
+        const errorMsg: ChatMessage = {
+          id: uuidv4(),
+          role: "system",
+          content: errorMessage,
+          timestamp: new Date(),
+          error: {
+            code: error.code || "UNKNOWN",
+            message: errorMessage,
+            retryable,
+          },
+        };
+
+        addMessage(errorMsg);
+
+        setState((prev) => ({
+          ...prev,
+          status: "error",
+          error: {
+            code: error.code || "UNKNOWN",
+            message: errorMessage,
+            retryable,
+          },
+        }));
+
+        options.onError?.(error);
+      } finally {
+        isProcessingRef.current = false;
+        abortControllerRef.current = null;
+      }
+    },
+    [state.conversationId, addMessage, handleAgentResponse, options],
+  );
+
+  /**
+   * Send event to agent (e.g., add_to_cart, form_done)
+   */
+  const sendEvent = useCallback(
+    async (eventType: string, eventData?: any, displayMessage?: string) => {
+      // Guard: prevent duplicate sends
+      if (isProcessingRef.current) {
+        console.warn(
+          "[useAgentChat] Request already in flight, ignoring duplicate send",
+        );
+        return;
+      }
+
+      // Clear any existing errors
+      setState((prev) => ({
+        ...prev,
+        status: "sending",
+        error: null,
+        loginRequired: null,
+      }));
+
+      // Add user message if display message provided
+      if (displayMessage) {
+        const userMessage: ChatMessage = {
+          id: uuidv4(),
+          role: "user",
+          content: displayMessage,
+          timestamp: new Date(),
+        };
+        addMessage(userMessage);
+      }
+
+      // Create abort controller
+      abortControllerRef.current = new AbortController();
+      isProcessingRef.current = true;
+
+      try {
+        const response = await agentClient.sendMessage(
+          {
+            message: displayMessage || `[Event: ${eventType}]`,
+            conversationId: state.conversationId || undefined,
+            event: {
+              type: eventType as any,
+              data: eventData,
+            },
+            anonToken: getAnonToken() || undefined,
+          },
+          abortControllerRef.current.signal,
+        );
+
+        // F1: Save anonToken if provided
+        const anonToken = (response as { anonToken?: unknown }).anonToken;
+        if (typeof anonToken === "string" && anonToken) {
+          saveAnonToken(anonToken);
+        }
 
         handleAgentResponse(response);
       } catch (error: any) {
@@ -599,6 +710,52 @@ export function useAgentChat(options: UseAgentChatOptions = {}) {
     return getDraftMessage();
   }, []);
 
+  /**
+   * F1: Load conversation messages
+   */
+  const loadConversation = useCallback(
+    async (conversationId: string) => {
+      try {
+        const response = await agentClient.getConversationMessages(
+          conversationId,
+          30,
+          undefined,
+          getAnonToken() || undefined,
+        );
+
+        // Convert to ChatMessage format
+        const loadedMessages: ChatMessage[] = response.messages.map((msg) => ({
+          id: msg.id,
+          role: msg.role,
+          content: msg.content,
+          timestamp: new Date(msg.createdAt),
+          data: msg.data,
+        }));
+
+        setState((prev) => ({
+          ...prev,
+          conversationId,
+          messages: loadedMessages,
+          status: "idle",
+        }));
+
+        saveConversationId(conversationId);
+      } catch (error: any) {
+        console.error("[useAgentChat] Failed to load conversation:", error);
+        // Don't show error to user, just start fresh
+        reset();
+      }
+    },
+    [reset],
+  );
+
+  /**
+   * F1: Start new conversation (clear current)
+   */
+  const startNewConversation = useCallback(() => {
+    reset();
+  }, [reset]);
+
   return {
     // State
     status: state.status,
@@ -612,11 +769,14 @@ export function useAgentChat(options: UseAgentChatOptions = {}) {
 
     // Actions
     sendMessage,
+    sendEvent,
     confirmProposal,
     cancelProposal,
     cancelClarification,
     reset,
     setDraft,
     loadDraft,
+    loadConversation,
+    startNewConversation,
   };
 }
