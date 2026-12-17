@@ -15,6 +15,7 @@ import {
   ArrowUpRight,
   type LucideIcon,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -67,9 +68,13 @@ interface RestaurantSidebarProps {
 export function RestaurantSidebar({ isOpen, onClose }: RestaurantSidebarProps) {
   const pathname = usePathname();
   const { user } = useAuth();
+  // The user is read from localStorage, so it only exists in the browser.
+  // Filter after mount to keep the server and first client render identical.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   // Each member sees only what their role allows; empty groups disappear
-  const groups = menuGroups
+  const groups = !mounted ? [] : menuGroups
     .map((g) => ({ ...g, items: g.items.filter((item) => canSeeNav(user, item.href)) }))
     .filter((g) => g.items.length > 0);
 
