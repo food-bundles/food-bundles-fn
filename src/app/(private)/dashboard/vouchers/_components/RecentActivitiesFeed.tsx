@@ -59,14 +59,20 @@ export default function RecentActivitiesFeed({
         // The badge is extra: if this list fails, the feed still shows (no badges)
         voucherService.getCardEnrollmentRequests().catch(() => null),
       ]);
-      setActivities((res as any)?.data ?? []);
+      setActivities((res as { data?: Activity[] } | null)?.data ?? []);
       if (apps) {
-        const ids = ((apps as any)?.data ?? [])
-          .filter((r: any) => r?.rdbReview?.required === true || r?.requiresManualRdbReview === true)
-          .map((r: any) => String(r.restaurantId));
+        type ReviewRow = {
+          restaurantId?: string | number;
+          requiresManualRdbReview?: boolean;
+          rdbReview?: { required?: boolean } | null;
+        };
+        const rows = (apps as { data?: ReviewRow[] } | null)?.data ?? [];
+        const ids = rows
+          .filter((r) => r?.rdbReview?.required === true || r?.requiresManualRdbReview === true)
+          .map((r) => String(r.restaurantId));
         setRdbReviewIds(new Set(ids));
       }
-    } catch (e) {
+    } catch {
       // Keep last known activities on failure
     } finally {
       setLoading(false);
