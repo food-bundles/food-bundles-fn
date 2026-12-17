@@ -2,11 +2,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ExternalLink, FileText, Loader2, MapPin, Upload } from "lucide-react";
+import { AlertTriangle, ExternalLink, Eye, EyeOff, FileText, Loader2, MapPin, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { voucherService } from "@/app/services/voucherService";
+import { voucherService, type AdminRdbReview, type RevealedOwnerDetails } from "@/app/services/voucherService";
 
 export interface CardApplication {
   restaurantId: string;
@@ -39,6 +39,12 @@ export interface CardApplication {
   consentVersion?: string | null;
   /** Things to look at (never an automatic rejection) */
   reviewFlags?: string[];
+  /** The RDB certificate reading needs a staff check before approval */
+  requiresManualRdbReview?: boolean;
+  /** true: nationalId, ownerPhone and momoPhone are masked (full values via Reveal, audited) */
+  ownerDetailsMasked?: boolean;
+  /** What staff need to check the certificate (staff list and detail) */
+  rdbReview?: AdminRdbReview;
 }
 
 const FLAG_TEXT: Record<string, string> = {
@@ -47,6 +53,15 @@ const FLAG_TEXT: Record<string, string> = {
   TIN_DIFFERS_FROM_ACCOUNT: "The TIN differs from the one on the customer's account",
   NO_REGISTRATION_DATE: "No registration date given",
   NID_NOT_VERIFIED: "National ID not checked automatically yet",
+  RDB_LOCKED_FIELDS_SENT: "The application tried to send its own business or owner details; the certificate's were used",
+};
+
+/** "2025-08-20" -> local date, without a timezone shift */
+const formatDay = (iso: string | null | undefined) => {
+  if (!iso) return null;
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 };
 
 /** Ready to issue: MTN statement uploaded, deductions counted, National ID not rejected */
@@ -84,6 +99,9 @@ export default function CardApplicationReview({
   const [statement, setStatement] = useState<File | null>(null);
   const [deductions, setDeductions] = useState("");
   const [saving, setSaving] = useState<"statement" | "nid" | null>(null);
+  // Full National ID and phones: only in memory, only while this panel is open (cleared on Hide or close)
+  const [revealed, setRevealed] = useState<RevealedOwnerDetails | null>(null);
+  const [revealing, setRevealing] = useState(false);
 
   const update = useCallback(
     (next: CardApplication | null) => {
@@ -96,14 +114,16 @@ export default function CardApplicationReview({
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setRevealed(null);
     voucherService
-      .getCardEnrollmentRequests()
+      .getCardEnrollmentRequest(restaurantId)
       .then((res: any) => {
         if (cancelled) return;
-        const found = (res?.data ?? []).find((r: CardApplication) => r.restaurantId === restaurantId) ?? null;
+        const found = (res?.data ?? null) as CardApplication | null;
         update(found);
         setDeductions(found?.momoDeductionsCount != null ? String(found.momoDeductionsCount) : "");
       })
+      // 404 APPLICATION_NOT_FOUND: no application; other errors show the same "not applied" note as before
       .catch(() => !cancelled && update(null))
       .finally(() => !cancelled && setLoading(false));
     return () => {
@@ -140,6 +160,22 @@ export default function CardApplicationReview({
     }
   };
 
+  const reveal = async () => {
+    setRevealing(true);
+    try {
+      const res = await voucherService.revealCardApplicationOwner(restaurantId);
+      setRevealed(res.data);
+    } catch (err: any) {
+      toast.error(
+        err?.response?.status === 403
+          ? "You don't have permission to see these details"
+          : errorMessage(err, "Couldn't show these details"),
+      );
+    } finally {
+      setRevealing(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-xs text-gray-500 py-2">
@@ -157,25 +193,68 @@ export default function CardApplicationReview({
 
   const nid = NID_STATUS[app.nidVerificationStatus ?? "NOT_VERIFIED"] ?? NID_STATUS.NOT_VERIFIED;
   const place = [app.village, app.cell, app.sector, app.district, app.province].filter(Boolean).join(", ");
+  const rdb = app.rdbReview;
+  const needsRdbReview = !!(rdb?.required ?? app.requiresManualRdbReview);
+  // Issues are listed with their friendly text below, so their RDB_<code> flags aren't repeated here
+  const issueFlags = new Set((rdb?.issues ?? []).map((i) => `RDB_${i.code}`));
+  const otherFlags = (app.reviewFlags ?? []).filter((f) => !issueFlags.has(f));
+  const office = rdb?.registeredOffice
+    ? [rdb.registeredOffice.sector, rdb.registeredOffice.district, rdb.registeredOffice.province].filter(Boolean).join(", ") ||
+      rdb.registeredOffice.raw
+    : null;
+  const activity = rdb?.mainActivity ? [rdb.mainActivity.code, rdb.mainActivity.description].filter(Boolean).join(" · ") : null;
+  const certificateUrl = rdb?.certificateFileUrl ?? app.rdbCertificateUrl ?? null;
+  const masked = app.ownerDetailsMasked === true;
+  const revealButton = masked && (
+    <Button
+      size="sm"
+      variant="outline"
+      className="ml-2 h-7 text-xs"
+      disabled={revealing}
+      onClick={revealed ? () => setRevealed(null) : reveal}
+      aria-label={revealed ? "Hide the full National ID and phone numbers" : "Reveal the full National ID and phone numbers"}
+    >
+      {revealing ? (
+        <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
+      ) : revealed ? (
+        <EyeOff className="w-3.5 h-3.5 mr-1" />
+      ) : (
+        <Eye className="w-3.5 h-3.5 mr-1" />
+      )}
+      {revealed ? "Hide" : "Reveal"}
+    </Button>
+  );
 
   return (
     <div className="space-y-3 text-sm">
       <div className="rounded-lg border border-gray-200 p-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Application</p>
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Application</p>
+          {needsRdbReview && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+              <AlertTriangle className="w-3 h-3" /> Review certificate
+            </span>
+          )}
+        </div>
         {app.businessName && <Row label="Business">{app.businessName}{app.businessType ? ` · ${app.businessType.toLowerCase()}` : ""}</Row>}
         {app.tin && <Row label="TIN">{app.tin}</Row>}
         {app.registeredSince && <Row label="Registered since">{new Date(app.registeredSince).toLocaleDateString()}</Row>}
         {app.ownerName && <Row label="Owner">{app.ownerName}</Row>}
         {app.ownerPhone && (
           <Row label="Owner phone">
-            {app.ownerPhone}
+            <span className="font-mono">{revealed?.ownerPhone ?? app.ownerPhone}</span>
             {app.ownerPhoneVerifiedAt && <span className="ml-1 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800">Code confirmed</span>}
+            {rdb?.ownerPhoneFromCertificate === false && <span className="block text-[11px] text-amber-700">Typed by the applicant (not on the certificate)</span>}
           </Row>
         )}
         <Row label="National ID">
-          <span className="font-mono">{app.nationalId ?? "—"}</span>{" "}
+          <span className="font-mono">{revealed ? revealed.nationalId ?? "—" : app.nationalId ?? "—"}</span>{" "}
           <span className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${nid.cls}`}>{nid.label}</span>
+          {revealButton}
         </Row>
+        {revealed && (
+          <p className="m-0 pb-1 text-right text-[11px] text-gray-400">Shown to you and recorded. Hidden when you close this panel.</p>
+        )}
         {app.nationalId && app.nidVerificationStatus !== "VERIFIED" && (
           <div className="flex items-center justify-end gap-2 pb-1">
             <span className="text-[11px] text-gray-400">MVend check not connected: confirm by hand</span>
@@ -200,7 +279,9 @@ export default function CardApplicationReview({
             </a>
           )}
         </Row>
-        <Row label="MoMo number">{app.momoPhone ?? "—"}</Row>
+        <Row label="MoMo number">
+          <span className="font-mono">{revealed ? revealed.momoPhone ?? "—" : app.momoPhone ?? "—"}</span>
+        </Row>
         <Row label="Registered to">{app.momoPhoneOwnerName ?? "—"}</Row>
         <Row label="Statement sent">{app.momoStatementSentAt ? new Date(app.momoStatementSentAt).toLocaleDateString() : "Not confirmed"}</Row>
         {app.consentAt && (
@@ -209,6 +290,8 @@ export default function CardApplicationReview({
             {app.consentVersion && <span className="block text-[11px] text-gray-400">{app.consentVersion}</span>}
           </Row>
         )}
+        {/* Applications without the staff review view: the old file row */}
+        {!rdb && (
         <Row label="RDB certificate">
           {app.rdbCertificateUrl ? (
             <a href={app.rdbCertificateUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-600 hover:underline">
@@ -218,13 +301,54 @@ export default function CardApplicationReview({
             "—"
           )}
         </Row>
+        )}
       </div>
 
-      {!!app.reviewFlags?.length && (
+      {rdb && (
+        <div className={`rounded-lg border p-3 ${needsRdbReview ? "border-amber-300 bg-amber-50" : "border-gray-200"}`}>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">RDB certificate</p>
+            {needsRdbReview && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                <AlertTriangle className="w-3 h-3" /> Review certificate
+              </span>
+            )}
+          </div>
+          {!!rdb.issues.length && (
+            <ul className="m-0 mb-2 list-disc pl-5 text-xs text-amber-900 space-y-0.5">
+              {rdb.issues.map((i) => (
+                <li key={i.code}>{i.message || i.code}</li>
+              ))}
+            </ul>
+          )}
+          <Row label="File">
+            {certificateUrl ? (
+              <a href={certificateUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-600 hover:underline">
+                <FileText className="w-3.5 h-3.5" /> Open <ExternalLink className="w-3 h-3" />
+              </a>
+            ) : (
+              "—"
+            )}
+          </Row>
+          <Row label="Serial number">
+            <span className="font-mono">{rdb.certificateSerial ?? "—"}</span>
+          </Row>
+          <Row label="Issued on">{formatDay(rdb.issuedOn) ?? "—"}</Row>
+          <Row label="DUPLICATE stamp">{rdb.duplicateStamp ? "Yes (a normal re-issue)" : "No"}</Row>
+          <Row label="Registered office">{office || "—"}</Row>
+          <Row label="Main activity">{activity || "—"}</Row>
+          {!rdb.fromCertificateReading && (
+            <p className="m-0 pt-1 text-[11px] text-gray-500">Applied before certificates were read automatically: check the file by hand.</p>
+          )}
+          <p className="m-0 pt-1 text-[11px] font-semibold text-gray-700">Check the serial number at rdb.rw before approving.</p>
+        </div>
+      )}
+
+      {!!otherFlags.length && (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 mb-1">Check by hand</p>
           <ul className="m-0 list-disc pl-5 text-xs text-amber-900 space-y-0.5">
-            {app.reviewFlags.map((f) => (
+            {otherFlags.map((f) => (
               <li key={f}>{FLAG_TEXT[f] ?? f}</li>
             ))}
           </ul>

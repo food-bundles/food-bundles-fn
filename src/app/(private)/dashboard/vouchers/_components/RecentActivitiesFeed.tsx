@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { CreditCard, CheckCircle, Loader2, ChevronRight } from "lucide-react";
+import { AlertTriangle, CreditCard, CheckCircle, Loader2, ChevronRight } from "lucide-react";
 import { voucherService } from "@/app/services/voucherService";
 import { toast } from "react-hot-toast";
 import IssueVoucherCardModal from "./IssueVoucherCardModal";
@@ -40,6 +40,8 @@ export default function RecentActivitiesFeed({
   onAction,
 }: RecentActivitiesFeedProps) {
   const [activities, setActivities] = useState<Activity[]>([]);
+  /** Accounts whose card application needs its RDB certificate checked (from the staff application list) */
+  const [rdbReviewIds, setRdbReviewIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -52,8 +54,18 @@ export default function RecentActivitiesFeed({
 
   const load = useCallback(async () => {
     try {
-      const res = await voucherService.getRecentActivities(10);
+      const [res, apps] = await Promise.all([
+        voucherService.getRecentActivities(10),
+        // The badge is extra: if this list fails, the feed still shows (no badges)
+        voucherService.getCardEnrollmentRequests().catch(() => null),
+      ]);
       setActivities((res as any)?.data ?? []);
+      if (apps) {
+        const ids = ((apps as any)?.data ?? [])
+          .filter((r: any) => r?.rdbReview?.required === true || r?.requiresManualRdbReview === true)
+          .map((r: any) => String(r.restaurantId));
+        setRdbReviewIds(new Set(ids));
+      }
     } catch (e) {
       // Keep last known activities on failure
     } finally {
@@ -148,6 +160,11 @@ export default function RecentActivitiesFeed({
                 <CreditCard className="w-4 h-4 text-blue-500 shrink-0" />
                 <span className="font-medium text-gray-900">{a.restaurantName}</span>
                 <span>{a.message}</span>
+                {rdbReviewIds.has(a.restaurantId) && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 shrink-0">
+                    <AlertTriangle className="w-3 h-3" /> Review certificate
+                  </span>
+                )}
                 <span className="text-gray-400">{timeAgo(a.createdAt)}</span>
                 <ChevronRight className="w-3.5 h-3.5 text-gray-300" />
               </button>
