@@ -1,0 +1,61 @@
+/**
+ * Chatbot Design Tokens
+ * 
+ * CSS variables from Food Bundles design system.
+ * Import this file in chatbot components to replace hard-coded hex values.
+ */
+
+:root {
+  /* Colors */
+  --chatbot-brand-green: #0F6B4C;
+  --chatbot-green-dark: #0A4F38;
+  --chatbot-green-tint: #E6F2EC;
+  --chatbot-ink: #0E1A14;
+  --chatbot-muted: #5B6B63;
+  --chatbot-background: #F4F6F5;
+  --chatbot-surface: #FFFFFF;
+  --chatbot-danger: #B42318;
+  --chatbot-amber-tint: #FFF4DB;
+
+  /* Typography - Inter font sizes */
+  --chatbot-text-40: 40px;
+  --chatbot-text-28: 28px;
+  --chatbot-text-20: 20px;
+  --chatbot-text-17: 17px;
+  --chatbot-text-15: 15px;
+  --chatbot-text-13: 13px;
+  --chatbot-text-12: 12px;
+
+  /* Font weights */
+  --chatbot-weight-regular: 400;
+  --chatbot-weight-medium: 500;
+  --chatbot-weight-semibold: 600;
+  --chatbot-weight-bold: 700;
+
+  /* Border radius */
+  --chatbot-radius-24: 24px;
+  --chatbot-radius-20: 20px;
+  --chatbot-radius-16: 16px;
+  --chatbot-radius-12: 12px;
+
+  /* Spacing */
+  --chatbot-space-20: 20px;
+  --chatbot-space-14: 14px;
+
+  /* Tap targets */
+  --chatbot-tap-min: 44px;
+  --chatbot-button-primary: 56px;
+
+  /* Shadows */
+  --chatbot-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --chatbot-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  --chatbot-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+/* Dark mode overrides */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --chatbot-surface: #0E1A14;
+    --chatbot-background: #0A4F38;
+  }
+}
