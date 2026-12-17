@@ -31,6 +31,25 @@ export const ERROR_CODES = {
 export type ErrorCode = typeof ERROR_CODES[keyof typeof ERROR_CODES];
 
 /**
+ * Connection and server problems get the error banner. Every other error
+ * (an expired proposal, invalid input, a business rule) is shown as a normal
+ * assistant reply instead of a red banner.
+ */
+const BANNER_ERROR_CODES: readonly string[] = [
+  ERROR_CODES.NETWORK_ERROR,
+  ERROR_CODES.TIMEOUT,
+  ERROR_CODES.SERVER_ERROR,
+  ERROR_CODES.RATE_LIMIT,
+  ERROR_CODES.UNKNOWN,
+  'RATE_LIMIT_EXCEEDED', // backend agent limiter
+  'INTERNAL_ERROR', // backend 500 body
+];
+
+export function showsErrorBanner(code: string): boolean {
+  return BANNER_ERROR_CODES.includes(code);
+}
+
+/**
  * Configuration for retry behavior
  */
 export const RETRY_CONFIG = {

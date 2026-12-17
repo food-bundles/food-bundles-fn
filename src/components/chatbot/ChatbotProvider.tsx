@@ -211,18 +211,14 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
   );
 
   /**
-   * Send event (wraps agentChat with cart refresh)
+   * Send event. add_to_cart only creates a proposal (or a sign-in prompt for
+   * guests); the cart is refreshed after the proposal is confirmed.
    */
   const sendEvent = useCallback(
     async (eventType: string, eventData?: any, displayMessage?: string) => {
       await agentChat.sendEvent(eventType, eventData, displayMessage);
-
-      // Refresh cart if event is add_to_cart
-      if (eventType === "add_to_cart") {
-        await refreshCart(true); // silent refresh
-      }
     },
-    [agentChat, refreshCart],
+    [agentChat],
   );
 
   /**

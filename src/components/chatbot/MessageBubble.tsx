@@ -7,7 +7,7 @@
 
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { ChatMessage } from "@/lib/ai/types";
 import { User, Bot, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
@@ -21,6 +21,23 @@ import {
   assertNoInternalData,
 } from "@/lib/ai/validation";
 import { MarkdownRenderer } from "./MarkdownRenderer";
+import { showsErrorBanner } from "@/lib/ai/errors";
+
+/** Recovery chips for an error shown as a normal reply */
+const ERROR_REPLY_SUGGESTIONS = ["Browse products", "Contact support"];
+
+type ProductLike = { id?: unknown; productName?: unknown; unit?: unknown };
+
+/** "Add 2.5 KG of Chili (Dried)" for the user's bubble when a card's Add is tapped */
+function describeAdd(data: unknown, productId: string, quantity: number): string {
+  const products = (data as { products?: ProductLike[] } | null)?.products;
+  const product = Array.isArray(products)
+    ? products.find((p) => p?.id === productId)
+    : undefined;
+  if (!product || typeof product.productName !== "string") return "Add to cart";
+  const unit = typeof product.unit === "string" ? ` ${product.unit}` : "";
+  return `Add ${quantity}${unit} of ${product.productName}`;
+}
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -29,7 +46,11 @@ interface MessageBubbleProps {
 export function MessageBubble({ message }: MessageBubbleProps) {
   const { role, content, timestamp, data, loginRequired, error, suggestions } =
     message;
-  const { sendMessage, sendEvent, reset } = useChatbot();
+  const { sendMessage, sendEvent, messages } = useChatbot();
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+
+  // F6: only connection/server errors get a banner; other errors read as a reply
+  const errorAsReply = role === "system" && !!error && !showsErrorBanner(error.code);
 
   // Phase 1: Migrate legacy content that embeds JSON blocks
   // This handles old messages in history without breaking them
@@ -46,7 +67,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
   }
 
   // System messages (login required, handoff, errors)
-  if (role === "system") {
+  if (role === "system" && !errorAsReply) {
     // Phase 3: Render login prompt if present
     if (loginRequired) {
       return (
@@ -57,22 +78,24 @@ export function MessageBubble({ message }: MessageBubbleProps) {
       );
     }
 
-    // Phase 3: Render error banner if present
+    // Connection/server error: banner with Retry (resends the last message) and Dismiss
     if (error) {
+      if (bannerDismissed) return null;
+      const lastUserText = [...messages]
+        .reverse()
+        .find((m) => m.role === "user")?.content;
       return (
         <ErrorBanner
           error={error}
           onRetry={
-            error.retryable
+            error.retryable && lastUserText
               ? () => {
-                  // Find last user message and retry
-                  // Note: We can't directly access messages array here, so use a simplified approach
-                  // The parent MessageList would need to pass this, or we accept it as a limitation
-                  // For now, error messages won't have retry in-line
+                  setBannerDismissed(true);
+                  void sendMessage(lastUserText);
                 }
               : undefined
           }
-          onDismiss={() => reset()}
+          onDismiss={() => setBannerDismissed(true)}
         />
       );
     }
@@ -152,7 +175,11 @@ export function MessageBubble({ message }: MessageBubbleProps) {
               <RichDataRenderer
                 data={displayData}
                 onAddToCart={(productId, quantity) => {
-                  sendEvent("add_to_cart", { productId, quantity });
+                  sendEvent(
+                    "add_to_cart",
+                    { productId, quantity },
+                    describeAdd(displayData, productId, quantity),
+                  );
                 }}
               />
             </div>
@@ -170,7 +197,9 @@ export function MessageBubble({ message }: MessageBubbleProps) {
 
           {/* Phase 5: Quick reply chips */}
           <QuickReplyChips
-            suggestions={suggestions}
+            suggestions={
+              suggestions ?? (errorAsReply ? ERROR_REPLY_SUGGESTIONS : undefined)
+            }
             responseType={responseType as any}
             onSelect={(text) => sendMessage(text)}
           />
