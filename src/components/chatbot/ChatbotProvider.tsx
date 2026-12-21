@@ -15,7 +15,7 @@ import React, {
   useEffect,
 } from "react";
 import { useAgentChat, UseAgentChatOptions } from "@/lib/ai/useAgentChat";
-import { ChatMessage, ChatStatus } from "@/lib/ai/types";
+import { ChatEventType, ChatMessage, ChatStatus } from "@/lib/ai/types";
 import { useAuth } from "@/app/contexts/auth-context";
 import { useCart } from "@/app/contexts/cart-context";
 import {
@@ -48,13 +48,13 @@ interface ChatbotContextType {
   close: () => void;
   sendMessage: (message: string) => Promise<void>;
   sendEvent: (
-    eventType: string,
-    eventData?: any,
+    eventType: ChatEventType,
+    eventData?: Record<string, unknown>,
     displayMessage?: string,
   ) => Promise<void>;
   confirmProposal: (
     idempotencyKey?: string,
-  ) => Promise<{ success: boolean; error?: string; data?: any }>;
+  ) => Promise<{ success: boolean; error?: string; data?: unknown }>;
   cancelProposal: (reason?: string) => Promise<void>;
   cancelClarification: () => Promise<void>;
   reset: () => void;
@@ -215,7 +215,11 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
    * guests); the cart is refreshed after the proposal is confirmed.
    */
   const sendEvent = useCallback(
-    async (eventType: string, eventData?: any, displayMessage?: string) => {
+    async (
+      eventType: ChatEventType,
+      eventData?: Record<string, unknown>,
+      displayMessage?: string,
+    ) => {
       await agentChat.sendEvent(eventType, eventData, displayMessage);
     },
     [agentChat],

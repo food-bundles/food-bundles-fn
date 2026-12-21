@@ -63,7 +63,10 @@ export const RETRY_CONFIG = {
 /**
  * Map HTTP status codes to error codes and messages
  */
-export function mapHttpError(status: number, responseData?: any): AgentApiError {
+export function mapHttpError(
+  status: number,
+  responseData?: { error?: { message?: string } },
+): AgentApiError {
   switch (status) {
     case 400:
       return new AgentApiError(
@@ -162,6 +165,27 @@ export function mapNetworkError(error: Error): AgentApiError {
     undefined,
     true
   );
+}
+
+/**
+ * Turn anything thrown during a chat request into an AgentApiError, so the
+ * chat never shows a raw technical message.
+ */
+export function toAgentApiError(error: unknown): AgentApiError {
+  if (error instanceof AgentApiError) return error;
+  if (error instanceof Error) return mapNetworkError(error);
+  return new AgentApiError(
+    ERROR_CODES.UNKNOWN,
+    'Something went wrong. Please try again.',
+    undefined,
+    true
+  );
+}
+
+/** True when the request was cancelled (for example the chat was closed). */
+export function isAbortError(error: unknown): boolean {
+  if (error instanceof AgentApiError) return error.code === ERROR_CODES.ABORTED;
+  return error instanceof Error && error.name === 'AbortError';
 }
 
 /**

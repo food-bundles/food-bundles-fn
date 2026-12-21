@@ -36,16 +36,23 @@ export type UserRole =
 // Request Types (what frontend sends)
 // ============================================================================
 
+/** UI events the chat sends instead of typed text. */
+export type ChatEventType =
+  | "add_to_cart"
+  | "form_done"
+  | "form_cancel"
+  | "clarification_response";
+
 export interface AgentRequest {
   message: string;
   conversationId?: string;
   event?: {
-    type: "add_to_cart" | "form_done" | "clarification_response";
-    data?: any;
+    type: ChatEventType;
+    data?: Record<string, unknown>;
   };
   context?: {
-    recentOrders?: any[];
-    cartItems?: any[];
+    recentOrders?: unknown[];
+    cartItems?: unknown[];
   };
   anonToken?: string; // F1: Guest token
 }
@@ -88,7 +95,7 @@ export interface MessageResponse {
   type: "message";
   message: string;
   conversationId?: string;
-  data?: any; // Structured data for rich card rendering (products, cart, orders)
+  data?: unknown; // Structured data for rich card rendering, checked by parseDataBlock
   suggestions?: string[];
 }
 
@@ -122,7 +129,7 @@ export interface ProposalResponse {
     proposalId: string;
     toolId: ToolId;
     summary: string;
-    params: Record<string, any>;
+    params: Record<string, unknown>;
     expiresAt: string; // ISO 8601 datetime
   };
 }
@@ -183,7 +190,7 @@ export interface ConfirmSuccessResponse {
   data: {
     resultId?: string;
     summary?: string;
-    details?: any;
+    details?: unknown;
   };
 }
 
@@ -383,7 +390,7 @@ export interface ChatState {
     proposalId: string;
     toolId: ToolId;
     summary: string;
-    params: Record<string, any>;
+    params: Record<string, unknown>;
     expiresAt: Date;
   } | null;
 

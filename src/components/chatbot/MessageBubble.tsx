@@ -25,6 +25,20 @@ import { showsErrorBanner } from "@/lib/ai/errors";
 import { ChatFormCard } from "./forms/ChatFormCard";
 
 /** Recovery chips for an error shown as a normal reply */
+const CHIP_RESPONSE_TYPES = [
+  "products",
+  "cart",
+  "orders",
+  "proposal",
+  "message",
+] as const;
+type ChipResponseType = (typeof CHIP_RESPONSE_TYPES)[number];
+
+/** Response type used to pick default quick replies; "message" if unknown. */
+function chipResponseType(type: unknown): ChipResponseType {
+  return CHIP_RESPONSE_TYPES.find((known) => known === type) ?? "message";
+}
+
 const ERROR_REPLY_SUGGESTIONS = ["Browse products", "Contact support"];
 
 type ProductLike = { id?: unknown; productName?: unknown; unit?: unknown };
@@ -60,7 +74,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
   const displayData = data || legacyData?.data;
 
   // Determine response type for quick reply defaults
-  const responseType = displayData?.type || "message";
+  const responseType = chipResponseType(displayData?.type);
 
   // Runtime assertion: check for UUID leaks
   if (process.env.NODE_ENV === "development") {
@@ -204,7 +218,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             suggestions={
               suggestions ?? (errorAsReply ? ERROR_REPLY_SUGGESTIONS : undefined)
             }
-            responseType={responseType as any}
+            responseType={responseType}
             onSelect={(text) => sendMessage(text)}
           />
         </div>
