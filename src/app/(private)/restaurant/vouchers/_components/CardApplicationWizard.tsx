@@ -126,6 +126,9 @@ export default function CardApplicationWizard({ onClose, onSubmitted }: { onClos
   const [momoPhone, setMomoPhone] = useState("");
   const [momoName, setMomoName] = useState("");
   const [consent, setConsent] = useState(false);
+  // The 3-month MoMo statement is required: ticked only after "Yes, I did it"
+  const [momoSent, setMomoSent] = useState(false);
+  const [askMomoSent, setAskMomoSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -234,6 +237,10 @@ export default function CardApplicationWizard({ onClose, onSubmitted }: { onClos
       case "MOMO_REQUIRED":
         setErrors((x) => ({ ...x, momoPhone: e.message }));
         return;
+      case "MOMO_STATEMENT_REQUIRED":
+        setMomoSent(false);
+        setErrors((x) => ({ ...x, momoStatement: e.message }));
+        return;
       case "CONSENT_REQUIRED":
         setErrors((x) => ({ ...x, consent: e.message }));
         return;
@@ -334,7 +341,8 @@ export default function CardApplicationWizard({ onClose, onSubmitted }: { onClos
     if (phoneRequired && !/^(\+?250|0)?7[2389]\d{7}$/.test(ownerPhone.replace(/[\s-]/g, ""))) e.ownerPhone = "Enter the owner's phone number (07…)";
     if (!/^\d{6}$/.test(code)) e.code = codeSentTo ? "Enter the 6-digit code" : "Send the code to the owner's phone first";
     if (!businessType) e.businessType = "Choose one";
-    if (!pin && !(location.province && location.district && location.sector)) e.location = "Share your location, or choose district and sector";
+    if (!pin && !(location.province && location.district && location.sector)) e.location = "Share your location, or choose district, sector and cell";
+    else if ((location.province || location.district || location.sector) && !location.cell) e.location = "Choose your cell";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -351,6 +359,10 @@ export default function CardApplicationWizard({ onClose, onSubmitted }: { onClos
   };
 
   const submit = async () => {
+    if (!momoSent) {
+      setErrors((x) => ({ ...x, momoStatement: "Send your MoMo statement first, then confirm it here" }));
+      return;
+    }
     if (!consent || !extraction || !fields) return;
     setSubmitting(true);
     try {
@@ -362,6 +374,7 @@ export default function CardApplicationWizard({ onClose, onSubmitted }: { onClos
         ownerCode: code,
         ...location,
         momoPhoneOwnerName: momoName.trim() || fields.ownerName || "",
+        momoStatementSent: "true",
         consent: "true",
       };
       // Empty MoMo number: the server uses the owner's phone
@@ -693,11 +706,53 @@ export default function CardApplicationWizard({ onClose, onSubmitted }: { onClos
                 <div className="flex items-center gap-2.5 rounded-[10px] border border-[#F1DFA8] bg-[#FFF8E6] p-3 text-[13px] text-[#5C4A12]">
                   <Clock className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                   <span>
-                    <b>MTN emails your statement to us.</b>
+                    <b>Required: your card can&apos;t be approved until MTN sends us your statement.</b>
                     <br />
-                    Our team adds it to your application; you don&apos;t need to send anything else.
+                    MTN emails it to us and our team adds it to your application.
                   </span>
                 </div>
+                {/* Ticked only after the customer confirms they really did it on their phone */}
+                <label className="flex cursor-pointer items-start gap-3 py-1 text-sm leading-snug">
+                  <input
+                    type="checkbox"
+                    checked={momoSent}
+                    onChange={(e) => {
+                      setErrors((x) => ({ ...x, momoStatement: "" }));
+                      if (e.target.checked) setAskMomoSent(true);
+                      else setMomoSent(false);
+                    }}
+                    className="mt-0.5 h-[22px] w-[22px] shrink-0 accent-[#2E7D32]"
+                  />
+                  <span>I have sent my MoMo statement (I dialed {ussd} and confirmed with my MoMo PIN)</span>
+                </label>
+                {askMomoSent && (
+                  <div className="flex flex-col gap-2.5 rounded-[10px] border border-[#2E7D32] bg-[#F3F7F4] p-3 text-[13px] text-[#1C2321]" role="alertdialog" aria-label="Confirm the MoMo statement">
+                    <span>
+                      <b>Are you sure you did it on your phone?</b> You dialed <b>{ussd}</b> on the MoMo number above, entered <b>{salesEmail}</b> and
+                      confirmed with your PIN. If not, your card won&apos;t be ready until you do it.
+                    </span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMomoSent(true);
+                          setAskMomoSent(false);
+                        }}
+                        className="min-h-10 rounded-lg bg-[#2E7D32] px-3.5 text-[13px] font-semibold text-white hover:bg-[#1B5E20]"
+                      >
+                        Yes, I did it
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAskMomoSent(false)}
+                        className="min-h-10 rounded-lg border border-[#C9D1CC] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#F3F5F4]"
+                      >
+                        Not yet
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {err("momoStatement")}
                 <Why>
                   <b>Why we ask:</b> Your MoMo history shows your real cash flow, so we can give you a fair limit without asking for collateral.
                 </Why>
@@ -789,7 +844,7 @@ export default function CardApplicationWizard({ onClose, onSubmitted }: { onClos
                 <button
                   type="button"
                   onClick={submit}
-                  disabled={!consent || submitting}
+                  disabled={!consent || !momoSent || submitting}
                   className="flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#2E7D32] text-[15px] font-semibold text-white hover:bg-[#1B5E20] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
