@@ -23,6 +23,7 @@ import { useNotifications } from "@/app/contexts/NotificationContext";
 import { menuGroups, isMenuItemActive } from "./restaurant-sidebar";
 import { canTeam } from "@/lib/team-permissions";
 import { RoleSwitchMenuItems } from "@/components/role-switcher";
+import { ActingCustomerType } from "./acting-customer-type";
 
 interface RestaurantHeaderProps {
   onMenuClick: () => void;
@@ -117,6 +118,7 @@ export function RestaurantHeader({ onMenuClick, sidebarOpen }: RestaurantHeaderP
           </div>
 
           <div className="flex items-center gap-2 sm:gap-2.5">
+            <ActingCustomerType />
             {showCartIcon && (
               <button
                 type="button"
