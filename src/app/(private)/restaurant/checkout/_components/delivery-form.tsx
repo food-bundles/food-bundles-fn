@@ -97,6 +97,9 @@ const getUserFullAddress = (user: any): string => {
 
 type PaymentMethod = "prepaid" | "momo" | "card" | "voucher";
 type PaymentMethodOrEmpty = PaymentMethod | "";
+
+/** Never same-day: the earliest delivery is 24 hours after the order, then any later day or week */
+const MIN_DELIVERY_LEAD_MS = 24 * 60 * 60 * 1000;
 
 export function Checkout() {
   const { cart, totalItems, totalQuantity, totalAmount, isLoading } = useCart();
@@ -542,8 +545,8 @@ export function Checkout() {
 
     if (!requestedDelivery) {
       newErrors.requestedDelivery = "Choose when you want your order delivered";
-    } else if (new Date(requestedDelivery).getTime() < Date.now() - 60_000) {
-      newErrors.requestedDelivery = "Delivery time cannot be in the past";
+    } else if (new Date(requestedDelivery).getTime() < Date.now() + MIN_DELIVERY_LEAD_MS - 60_000) {
+      newErrors.requestedDelivery = "Delivery is at least 24 hours after you order: choose tomorrow or later";
     }
 
 
@@ -1158,7 +1161,7 @@ export function Checkout() {
                   <input
                     type="datetime-local"
                     value={requestedDelivery}
-                    min={toDateTimeLocal(new Date())}
+                    min={toDateTimeLocal(new Date(Date.now() + MIN_DELIVERY_LEAD_MS))}
                     onChange={(e) => {
                       setRequestedDelivery(e.target.value);
                       if (errors.requestedDelivery) {
