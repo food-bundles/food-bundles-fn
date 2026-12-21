@@ -1,17 +1,19 @@
 /**
  * LoginPrompt
  *
- * Prompt guest users to log in to continue.
- * Stores resumeToken for post-login restoration.
+ * Prompt guest users to log in to continue. They can sign in right here in
+ * the chat (the assistant then carries on with what they asked), or use the
+ * sign-in page, which stores resumeToken for post-login restoration.
  * Updated with FoodBundles design system.
  */
 
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogIn, AlertCircle } from "lucide-react";
 import { saveResumeToken } from "@/lib/ai/storage";
+import { LoginFormCard } from "./forms/LoginFormCard";
 
 interface LoginPromptProps {
   message: string;
@@ -20,6 +22,7 @@ interface LoginPromptProps {
 
 export function LoginPrompt({ message, resumeToken }: LoginPromptProps) {
   const router = useRouter();
+  const [showForm, setShowForm] = useState(false);
 
   const handleLogin = () => {
     // Save resume token for restoration after login
@@ -28,6 +31,10 @@ export function LoginPrompt({ message, resumeToken }: LoginPromptProps) {
     // Redirect to login with return URL
     router.push("/login?redirect=/&ai-resume=true");
   };
+
+  if (showForm) {
+    return <LoginFormCard title="Sign in to continue" onClose={() => setShowForm(false)} />;
+  }
 
   return (
     <div className="p-5 bg-[#FFF4DB] border border-[#F59E0B] rounded-[20px]">
@@ -46,12 +53,19 @@ export function LoginPrompt({ message, resumeToken }: LoginPromptProps) {
       </div>
 
       <button
-        onClick={handleLogin}
+        onClick={() => setShowForm(true)}
         className="w-full h-[56px] px-6 bg-[#0F6B4C] hover:bg-[#0A4F38] text-white rounded-[16px] text-[17px] font-semibold transition-colors flex items-center justify-center gap-2"
         type="button"
       >
         <LogIn className="w-5 h-5" strokeWidth={2} />
-        Sign in to continue
+        Sign in here
+      </button>
+      <button
+        onClick={handleLogin}
+        className="mt-2 w-full min-h-11 text-[15px] font-semibold text-[#0F6B4C] underline"
+        type="button"
+      >
+        Use the sign-in page
       </button>
     </div>
   );

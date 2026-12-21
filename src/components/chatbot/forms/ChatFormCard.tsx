@@ -7,7 +7,9 @@
  *
  * - signup: business details, then the phone code, then the terms page
  *   (the same steps and API calls as the website sign-up page)
- * - login / forgot_password: a link to the website page
+ * - login: the site's own sign-in, then the chat carries on
+ * - otp_verify: confirm a phone number, then the terms page
+ * - forgot_password: reset link by email or code by SMS
  */
 
 "use client";
@@ -26,44 +28,56 @@ import {
 import { authService } from "@/app/services/authService";
 import { customerTypeService, CustomerType } from "@/app/services/customerTypeService";
 import { useChatbot } from "../ChatbotProvider";
-
-const LINK_FORMS: Record<string, { href: string; label: string }> = {
-  login: { href: "/login", label: "Go to sign in" },
-  forgot_password: { href: "/forgot-password", label: "Reset your password" },
-};
-
-/** Message from a failed API call, without codes or internals */
-function apiErrorMessage(error: unknown, fallback: string): string {
-  const message = (error as { response?: { data?: { message?: unknown } } })?.response?.data
-    ?.message;
-  return typeof message === "string" && message.trim() ? message : fallback;
-}
-
-const inputClass =
-  "w-full min-h-11 rounded-[16px] border border-[#5B6B63]/30 bg-white px-4 text-[16px] text-[#0E1A14] outline-none focus:border-[#0F6B4C] focus:ring-2 focus:ring-[#0F6B4C]/20 aria-[invalid=true]:border-[#B42318]";
-const primaryButton =
-  "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[16px] bg-[#0F6B4C] px-4 text-[15px] font-semibold text-white hover:bg-[#0A4F38] disabled:opacity-60";
-const secondaryButton =
-  "inline-flex min-h-11 items-center justify-center rounded-[16px] px-4 text-[15px] font-semibold text-[#0F6B4C] hover:bg-[#E6F2EC] disabled:opacity-60";
+import { OtpStep } from "./OtpStep";
+import { LoginFormCard } from "./LoginFormCard";
+import { ForgotPasswordFormCard } from "./ForgotPasswordFormCard";
+import {
+  apiErrorMessage,
+  inputClass,
+  prefillText,
+  primaryButton,
+  rememberForTerms,
+  secondaryButton,
+} from "./formShared";
 
 export function ChatFormCard({ form }: { form: ChatFormBlock }) {
-  if (form.formId === "signup") return <SignupFormCard form={form} />;
-
-  const link = LINK_FORMS[form.formId];
-  if (!link) return null;
-  return (
-    <div className="rounded-[20px] border border-[#E6F2EC] bg-white p-4">
-      <p className="text-[15px] font-semibold text-[#0E1A14]">{form.title}</p>
-      <Link href={link.href} className={`${primaryButton} mt-3 w-full`}>
-        {link.label}
-      </Link>
-    </div>
-  );
+  switch (form.formId) {
+    case "signup":
+      return <SignupFormCard form={form} />;
+    case "login":
+      return <LoginFormCard title={form.title} prefill={form.prefill} />;
+    case "forgot_password":
+      return <ForgotPasswordFormCard title={form.title} prefill={form.prefill} />;
+    case "otp_verify":
+      return <PhoneCodeFormCard form={form} />;
+    default:
+      return null;
+  }
 }
 
-function prefillText(prefill: ChatFormBlock["prefill"], key: string): string {
-  const value = prefill?.[key];
-  return typeof value === "string" ? value : "";
+/** otp_verify: confirm the phone of an account that isn't confirmed yet */
+function PhoneCodeFormCard({ form }: { form: ChatFormBlock }) {
+  const { sendEvent } = useChatbot();
+  const router = useRouter();
+  const [closed, setClosed] = useState(false);
+  if (closed) return null;
+
+  return (
+    <OtpStep
+      title={form.title}
+      phone={prefillText(form.prefill, "phone")}
+      onVerified={async (phone) => {
+        rememberForTerms({ phone });
+        setClosed(true);
+        await sendEvent("form_done", { formId: "otp_verify", success: true }, "I confirmed my phone number");
+        router.push("/terms-agreement");
+      }}
+      onCancel={() => {
+        setClosed(true);
+        void sendEvent("form_cancel", { formId: "otp_verify" }, "Not now");
+      }}
+    />
+  );
 }
 
 type Step = "details" | "otp" | "closed";
@@ -89,8 +103,6 @@ function SignupFormCard({ form }: { form: ChatFormBlock }) {
   const [customerTypeId, setCustomerTypeId] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
-  const [otp, setOtp] = useState("");
-  const [otpNotice, setOtpNotice] = useState("");
 
   // Business types, as on the website; if they can't load the picker is hidden
   useEffect(() => {
@@ -164,41 +176,12 @@ function SignupFormCard({ form }: { form: ChatFormBlock }) {
     }
   };
 
-  const submitOtp = async () => {
-    if (!/^[0-9]{4,8}$/.test(otp.trim())) {
-      setFormError("Enter the code from the SMS");
-      return;
-    }
-    setSubmitting(true);
-    setFormError("");
-    try {
-      const response = await authService.verifyRestaurant(values.phone.trim(), otp.trim());
-      if (response?.success) {
-        // Same hand-off to the terms page as the website sign-up
-        localStorage.setItem("pending_agreement_email", values.email.trim());
-        localStorage.setItem("pending_agreement_phone", values.phone.trim());
-        setStep("closed");
-        await sendEvent("form_done", { formId: "signup", success: true }, "I confirmed my phone number");
-        router.push("/terms-agreement");
-      } else {
-        setFormError(apiErrorMessage({ response: { data: response } }, "That code didn't work. Check it and try again."));
-      }
-    } catch (error) {
-      setFormError(apiErrorMessage(error, "That code didn't work. Check it and try again."));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const resendOtp = async () => {
-    setFormError("");
-    setOtpNotice("");
-    try {
-      await authService.resendOTP(values.phone.trim());
-      setOtpNotice("We sent a new code.");
-    } catch (error) {
-      setFormError(apiErrorMessage(error, "We couldn't send a new code. Please try again."));
-    }
+  const onPhoneConfirmed = async () => {
+    // Same hand-off to the terms page as the website sign-up
+    rememberForTerms({ email: values.email.trim(), phone: values.phone.trim() });
+    setStep("closed");
+    await sendEvent("form_done", { formId: "signup", success: true }, "I confirmed my phone number");
+    router.push("/terms-agreement");
   };
 
   const fieldError = (name: keyof SignupValues) =>
@@ -238,47 +221,11 @@ function SignupFormCard({ form }: { form: ChatFormBlock }) {
 
   if (step === "otp") {
     return (
-      <form
-        className="space-y-3 rounded-[20px] border border-[#E6F2EC] bg-white p-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submitOtp();
-        }}
-        noValidate
-      >
-        <p className="text-[15px] font-semibold text-[#0E1A14]">Confirm your phone number</p>
-        <p className="text-[13px] text-[#5B6B63]">We sent a code by SMS to {values.phone.trim()}.</p>
-        <div>
-          <label htmlFor={fieldId("otp")} className="mb-1 block text-[13px] font-medium text-[#0E1A14]">
-            Code
-          </label>
-          <input
-            id={fieldId("otp")}
-            name="otp"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={8}
-            value={otp}
-            onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-            className={`${inputClass} text-center tracking-[0.3em]`}
-          />
-        </div>
-        {otpNotice && <p className="text-[13px] text-[#0F6B4C]">{otpNotice}</p>}
-        {formError && (
-          <p role="alert" className="text-[13px] text-[#B42318]">
-            {formError}
-          </p>
-        )}
-        <div className="flex gap-2">
-          <button type="button" onClick={resendOtp} disabled={submitting} className={secondaryButton}>
-            Send a new code
-          </button>
-          <button type="submit" disabled={submitting} className={primaryButton}>
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            Confirm
-          </button>
-        </div>
-      </form>
+      <OtpStep
+        title="Confirm your phone number"
+        phone={values.phone.trim()}
+        onVerified={onPhoneConfirmed}
+      />
     );
   }
 

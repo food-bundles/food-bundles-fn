@@ -97,3 +97,40 @@ export function validateSignup(values: SignupValues): SignupErrors {
   return errors;
 }
 
+
+// ---------------------------------------------------------------------------
+// Login (same rules as the website login page)
+// ---------------------------------------------------------------------------
+
+export type LoginIdentifierKind = "email" | "phone" | "tin";
+
+export function loginIdentifierKind(identifier: string): LoginIdentifierKind | null {
+  const value = identifier.trim();
+  if (value.includes("@")) return "email";
+  if (/^\+?[0-9]{10,15}$/.test(value)) return "phone";
+  if (/^[0-9]{9}$/.test(value)) return "tin";
+  return null;
+}
+
+export function validateLoginIdentifier(identifier: string): string | null {
+  if (!identifier.trim()) return "Enter your email, phone number or TIN";
+  return loginIdentifierKind(identifier)
+    ? null
+    : "Must be an email, a phone number (10–15 digits) or a 9-digit TIN";
+}
+
+/** Body for POST /login, as the website builds it */
+export function toLoginPayload(
+  identifier: string,
+  password: string,
+): { email?: string; phone?: string; tin?: string; password: string } {
+  const value = identifier.trim();
+  switch (loginIdentifierKind(value)) {
+    case "email":
+      return { email: value.toLowerCase(), password };
+    case "phone":
+      return { phone: value, password };
+    default:
+      return { tin: value, password };
+  }
+}
