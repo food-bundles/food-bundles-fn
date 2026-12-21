@@ -22,9 +22,15 @@ import {
   ActionRequiredResponse,
   HandoffResponse,
   ErrorResponse,
+  ChatEventType,
 } from "./types";
 import { agentClient } from "./client";
-import { isRetryable, getErrorMessage } from "./errors";
+import {
+  isRetryable,
+  getErrorMessage,
+  isAbortError,
+  toAgentApiError,
+} from "./errors";
 import {
   saveConversationId,
   getConversationId,
@@ -34,23 +40,8 @@ import {
   clearDraftMessage,
   saveAnonToken,
   getAnonToken,
-  clearAnonToken,
 } from "./storage";
-import { parseDataBlock } from "./validation";
-
-/**
- * Generate UUID (browser-native)
- */
-/**
- * Generate UUID (browser-native)
- */
-function generateId(): string {
-  if (typeof crypto !== "undefined" && crypto.randomUUID) {
-    return crypto.randomUUID();
-  }
-  // Fallback for older browsers
-  return `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
-}
+import { parseDataBlock, readFormBlock, readSuggestions } from "./validation";
 
 export interface UseAgentChatOptions {
   onProposalCreated?: (proposalId: string) => void;
@@ -122,9 +113,32 @@ export function useAgentChat(options: UseAgentChatOptions = {}) {
             content: messageText, // Text ONLY
             timestamp: new Date(),
             data: dataBlock, // Structured data in separate field
+            suggestions: readSuggestions(response.suggestions),
           };
 
           addMessage(assistantMessage);
+
+          setState((prev) => ({
+            ...prev,
+            status: "idle",
+            currentClarification: null,
+            currentProposal: null,
+            error: null,
+          }));
+          break;
+        }
+
+        case "form": {
+          // Only a well-formed form block is shown; otherwise just the text
+          const form = readFormBlock(response.form);
+          addMessage({
+            id: uuidv4(),
+            role: "assistant",
+            content: response.message || "",
+            timestamp: new Date(),
+            form,
+            suggestions: readSuggestions(response.suggestions),
+          });
 
           setState((prev) => ({
             ...prev,
@@ -350,12 +364,13 @@ export function useAgentChat(options: UseAgentChatOptions = {}) {
         }
 
         handleAgentResponse(response);
-      } catch (error: any) {
+      } catch (caught) {
         // Aborted - user closed chat
-        if (error.name === "AbortError") {
+        if (isAbortError(caught)) {
           setState((prev) => ({ ...prev, status: "idle" }));
           return;
         }
+        const error = toAgentApiError(caught);
 
         // Network/API error
         const errorMessage = getErrorMessage(error);
@@ -398,7 +413,11 @@ export function useAgentChat(options: UseAgentChatOptions = {}) {
    * Send event to agent (e.g., add_to_cart, form_done)
    */
   const sendEvent = useCallback(
-    async (eventType: string, eventData?: any, displayMessage?: string) => {
+    async (
+      eventType: ChatEventType,
+      eventData?: Record<string, unknown>,
+      displayMessage?: string,
+    ) => {
       // Guard: prevent duplicate sends
       if (isProcessingRef.current) {
         console.warn(
@@ -436,7 +455,7 @@ export function useAgentChat(options: UseAgentChatOptions = {}) {
             message: displayMessage || `[Event: ${eventType}]`,
             conversationId: state.conversationId || undefined,
             event: {
-              type: eventType as any,
+              type: eventType,
               data: eventData,
             },
             anonToken: getAnonToken() || undefined,
@@ -451,12 +470,13 @@ export function useAgentChat(options: UseAgentChatOptions = {}) {
         }
 
         handleAgentResponse(response);
-      } catch (error: any) {
+      } catch (caught) {
         // Aborted - user closed chat
-        if (error.name === "AbortError") {
+        if (isAbortError(caught)) {
           setState((prev) => ({ ...prev, status: "idle" }));
           return;
         }
+        const error = toAgentApiError(caught);
 
         // Network/API error
         const errorMessage = getErrorMessage(error);
@@ -590,8 +610,9 @@ export function useAgentChat(options: UseAgentChatOptions = {}) {
 
           return { success: false, error: response.error.message };
         }
-      } catch (error: any) {
+      } catch (caught) {
         // Network error
+        const error = toAgentApiError(caught);
         const errorMessage = getErrorMessage(error);
         const retryable = isRetryable(error);
 
@@ -740,7 +761,7 @@ export function useAgentChat(options: UseAgentChatOptions = {}) {
         }));
 
         saveConversationId(conversationId);
-      } catch (error: any) {
+      } catch (error) {
         console.error("[useAgentChat] Failed to load conversation:", error);
         // Don't show error to user, just start fresh
         reset();

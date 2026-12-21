@@ -26,7 +26,7 @@ import {
 } from "./errors";
 import { AgentApiError } from "./types";
 import createAxiosClient from "@/app/hooks/axiosClient";
-import { AxiosError } from "axios";
+import { isAxiosError } from "axios";
 
 const AGENT_PATH = "/ai/agent";
 
@@ -198,9 +198,12 @@ export class AgentClient {
     try {
       const response = await requestFn();
       return response.data;
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Abort error
-      if (error.name === "AbortError" || error.code === "ERR_CANCELED") {
+      if (
+        (error instanceof Error && error.name === "AbortError") ||
+        (isAxiosError(error) && error.code === "ERR_CANCELED")
+      ) {
         const abortError = new AgentApiError(
           "ABORTED",
           "Request cancelled.",
@@ -211,11 +214,10 @@ export class AgentClient {
       }
 
       // Axios error with response
-      if (error.response) {
-        const axiosError = error as AxiosError<HttpErrorResponse>;
+      if (isAxiosError<HttpErrorResponse>(error) && error.response) {
         const mappedError = mapHttpError(
-          axiosError.response!.status,
-          axiosError.response!.data,
+          error.response.status,
+          error.response.data,
         );
 
         // Retry if applicable
@@ -229,7 +231,10 @@ export class AgentClient {
       }
 
       // Network error (no response)
-      const networkError = mapNetworkError(error);
+      const networkError =
+        error instanceof Error
+          ? mapNetworkError(error)
+          : mapNetworkError(new Error("Network request failed"));
 
       // Retry if applicable
       if (shouldRetry(networkError, attempt)) {

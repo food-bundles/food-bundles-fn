@@ -36,16 +36,23 @@ export type UserRole =
 // Request Types (what frontend sends)
 // ============================================================================
 
+/** UI events the chat sends instead of typed text. */
+export type ChatEventType =
+  | "add_to_cart"
+  | "form_done"
+  | "form_cancel"
+  | "clarification_response";
+
 export interface AgentRequest {
   message: string;
   conversationId?: string;
   event?: {
-    type: "add_to_cart" | "form_done" | "clarification_response";
-    data?: any;
+    type: ChatEventType;
+    data?: Record<string, unknown>;
   };
   context?: {
-    recentOrders?: any[];
-    cartItems?: any[];
+    recentOrders?: unknown[];
+    cartItems?: unknown[];
   };
   anonToken?: string; // F1: Guest token
 }
@@ -74,6 +81,7 @@ export type AgentResponseType =
  */
 export type AgentResponse =
   | MessageResponse
+  | FormResponse
   | ProposalResponse
   | ClarificationResponse
   | ActionRequiredResponse
@@ -87,7 +95,28 @@ export interface MessageResponse {
   type: "message";
   message: string;
   conversationId?: string;
-  data?: any; // Structured data for rich card rendering (products, cart, orders)
+  data?: unknown; // Structured data for rich card rendering, checked by parseDataBlock
+  suggestions?: string[];
+}
+
+/**
+ * A secure form shown in the chat (F5). The backend only names the form and
+ * may prefill non-secret fields; the fields themselves are fixed in the UI and
+ * the form posts to the real endpoints, never to the assistant.
+ */
+export interface ChatFormBlock {
+  kind: "form";
+  formId: string;
+  title: string;
+  prefill?: Record<string, unknown>;
+}
+
+export interface FormResponse {
+  type: "form";
+  message: string;
+  conversationId?: string;
+  form: ChatFormBlock;
+  suggestions?: string[];
 }
 
 /**
@@ -100,7 +129,7 @@ export interface ProposalResponse {
     proposalId: string;
     toolId: ToolId;
     summary: string;
-    params: Record<string, any>;
+    params: Record<string, unknown>;
     expiresAt: string; // ISO 8601 datetime
   };
 }
@@ -161,7 +190,7 @@ export interface ConfirmSuccessResponse {
   data: {
     resultId?: string;
     summary?: string;
-    details?: any;
+    details?: unknown;
   };
 }
 
@@ -308,6 +337,9 @@ export interface ChatMessage {
   // Phase 5: Quick reply suggestions from backend
   suggestions?: string[];
 
+  // F5: secure form shown under the message
+  form?: ChatFormBlock;
+
   // Optional: enriched data for rendering
   proposal?: ProposalResponse["proposal"];
   clarification?: ClarificationResponse["clarification"] & {
@@ -358,7 +390,7 @@ export interface ChatState {
     proposalId: string;
     toolId: ToolId;
     summary: string;
-    params: Record<string, any>;
+    params: Record<string, unknown>;
     expiresAt: Date;
   } | null;
 

@@ -10,60 +10,27 @@
  * - Internal links (/signup) → in-app navigation
  * - External https:// → new tab with noopener noreferrer
  * - javascript: and data: dropped
- * - Fallback renderer if dependencies missing
  */
 
 "use client";
 
 import React from "react";
 import Link from "next/link";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import "@/styles/chatbot-tokens.css";
-
-// Try to import markdown dependencies
-let ReactMarkdown: any;
-let remarkGfm: any;
-let rehypeSanitize: any;
-let defaultSchema: any;
 
 /** Props react-markdown passes to the element renderers below */
 type MdProps = {
   children?: React.ReactNode;
   href?: string;
-  [key: string]: unknown;
+  className?: string;
 };
-
-try {
-  ReactMarkdown = require("react-markdown").default;
-  remarkGfm = require("remark-gfm").default;
-  const rehypeSanitizeModule = require("rehype-sanitize");
-  rehypeSanitize = rehypeSanitizeModule.default || rehypeSanitizeModule;
-  defaultSchema = require("rehype-sanitize").defaultSchema;
-} catch (e) {
-  // Dependencies not installed - will use fallback
-  console.warn(
-    "[MarkdownRenderer] Markdown dependencies not installed, using fallback renderer",
-  );
-}
 
 interface MarkdownRendererProps {
   content: string;
   className?: string;
-}
-
-/**
- * Fallback renderer - simple text with line breaks
- */
-function FallbackRenderer({ content }: { content: string }) {
-  return (
-    <div className="whitespace-pre-wrap break-words">
-      {content.split("\n").map((line, i) => (
-        <React.Fragment key={i}>
-          {line}
-          {i < content.split("\n").length - 1 && <br />}
-        </React.Fragment>
-      ))}
-    </div>
-  );
 }
 
 /**
@@ -87,11 +54,6 @@ export function MarkdownRenderer({
   content,
   className = "",
 }: MarkdownRendererProps) {
-  // Use fallback if dependencies not available
-  if (!ReactMarkdown || !remarkGfm || !rehypeSanitize) {
-    return <FallbackRenderer content={content} />;
-  }
-
   // Custom sanitize schema - allow only safe elements and attributes
   const sanitizeSchema = {
     ...defaultSchema,
@@ -220,46 +182,34 @@ export function MarkdownRenderer({
             </strong>
           ),
 
-          // Inline code
-          code: ({ node, inline, className, children, ...props }: any) => {
-            if (inline) {
-              return (
-                <code
-                  className="px-1.5 py-0.5 rounded"
-                  style={{
-                    backgroundColor: "var(--chatbot-background)",
-                    fontSize: "var(--chatbot-text-13)",
-                    fontFamily: "ui-monospace, monospace",
-                  }}
-                  {...props}
-                >
-                  {children}
-                </code>
-              );
-            }
-
-            // Code block
-            return (
-              <div className="my-2 overflow-x-auto rounded-lg">
-                <pre
-                  className="p-3"
-                  style={{
-                    backgroundColor: "var(--chatbot-background)",
-                    fontSize: "var(--chatbot-text-13)",
-                    lineHeight: "18px",
-                  }}
-                >
-                  <code
-                    className={className}
-                    style={{ fontFamily: "ui-monospace, monospace" }}
-                    {...props}
-                  >
-                    {children}
-                  </code>
-                </pre>
-              </div>
-            );
-          },
+          // Code blocks: react-markdown 9 has no "inline" flag, so the
+          // block styling lives on <pre> and <code> is styled as inline.
+          pre: ({ children }: MdProps) => (
+            <div className="my-2 overflow-x-auto rounded-lg">
+              <pre
+                className="p-3 [&>code]:bg-transparent [&>code]:p-0"
+                style={{
+                  backgroundColor: "var(--chatbot-background)",
+                  fontSize: "var(--chatbot-text-13)",
+                  lineHeight: "18px",
+                }}
+              >
+                {children}
+              </pre>
+            </div>
+          ),
+          code: ({ children, className }: MdProps) => (
+            <code
+              className={`px-1.5 py-0.5 rounded ${className ?? ""}`}
+              style={{
+                backgroundColor: "var(--chatbot-background)",
+                fontSize: "var(--chatbot-text-13)",
+                fontFamily: "ui-monospace, monospace",
+              }}
+            >
+              {children}
+            </code>
+          ),
 
           // Blockquote
           blockquote: ({ children }: MdProps) => (
@@ -314,7 +264,7 @@ export function MarkdownRenderer({
           ),
 
           // Links - security critical
-          a: ({ href, children, ...props }: MdProps) => {
+          a: ({ href, children }: MdProps) => {
             if (!href) {
               return <span>{children}</span>;
             }
@@ -335,7 +285,6 @@ export function MarkdownRenderer({
                   href={href}
                   className="underline"
                   style={{ color: "var(--chatbot-brand-green)" }}
-                  {...props}
                 >
                   {children}
                 </Link>
@@ -351,7 +300,6 @@ export function MarkdownRenderer({
                   rel="noopener noreferrer"
                   className="underline"
                   style={{ color: "var(--chatbot-brand-green)" }}
-                  {...props}
                 >
                   {children}
                 </a>
@@ -377,14 +325,3 @@ export function MarkdownRenderer({
   );
 }
 
-/**
- * Export note for package.json
- */
-export const REQUIRED_PACKAGES = [
-  "react-markdown",
-  "remark-gfm",
-  "rehype-sanitize",
-];
-
-export const INSTALL_COMMAND =
-  "npm install react-markdown remark-gfm rehype-sanitize";

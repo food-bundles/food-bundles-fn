@@ -18,7 +18,7 @@ interface ConfirmActionCardProps {
     proposalId: string;
     toolId: string;
     summary: string;
-    params: Record<string, any>;
+    params: Record<string, unknown>;
     expiresAt: Date;
   };
 }
@@ -120,42 +120,7 @@ export function ConfirmActionCard({ proposal }: ConfirmActionCardProps) {
             color: "var(--chatbot-ink)",
           }}
         >
-          <p className="mb-3">{proposal.summary}</p>
-          {proposal.params && Object.keys(proposal.params).length > 0 && (
-            <div
-              className="mt-3 rounded-[var(--chatbot-radius-12)] p-3"
-              style={{ backgroundColor: "var(--chatbot-surface)" }}
-            >
-              <p
-                className="mb-2 font-medium"
-                style={{
-                  fontSize: "var(--chatbot-text-13)",
-                  color: "var(--chatbot-muted)",
-                }}
-              >
-                Parameters:
-              </p>
-              {Object.entries(proposal.params).map(([key, value]) => (
-                <div
-                  key={key}
-                  className="flex gap-2"
-                  style={{ fontSize: "var(--chatbot-text-13)" }}
-                >
-                  <span
-                    className="font-medium"
-                    style={{ color: "var(--chatbot-muted)" }}
-                  >
-                    {key}:
-                  </span>
-                  <span style={{ color: "var(--chatbot-ink)" }}>
-                    {typeof value === "object"
-                      ? JSON.stringify(value)
-                      : String(value)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+          <p>{proposal.summary}</p>
         </div>
 
         {isExpired && (

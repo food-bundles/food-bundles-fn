@@ -15,7 +15,7 @@ import React, {
   useEffect,
 } from "react";
 import { useAgentChat, UseAgentChatOptions } from "@/lib/ai/useAgentChat";
-import { ChatMessage, ChatStatus } from "@/lib/ai/types";
+import { ChatEventType, ChatMessage, ChatStatus } from "@/lib/ai/types";
 import { useAuth } from "@/app/contexts/auth-context";
 import { useCart } from "@/app/contexts/cart-context";
 import {
@@ -48,13 +48,13 @@ interface ChatbotContextType {
   close: () => void;
   sendMessage: (message: string) => Promise<void>;
   sendEvent: (
-    eventType: string,
-    eventData?: any,
+    eventType: ChatEventType,
+    eventData?: Record<string, unknown>,
     displayMessage?: string,
   ) => Promise<void>;
   confirmProposal: (
     idempotencyKey?: string,
-  ) => Promise<{ success: boolean; error?: string; data?: any }>;
+  ) => Promise<{ success: boolean; error?: string; data?: unknown }>;
   cancelProposal: (reason?: string) => Promise<void>;
   cancelClarification: () => Promise<void>;
   reset: () => void;
@@ -201,28 +201,37 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
   }, []);
 
   /**
-   * Send message (wraps agentChat with cart refresh)
+   * Send message. A typed order ("order 3kg rice") adds to the cart straight
+   * away for signed-in users, so the site's cart is refreshed after it.
+   * Guests have no cart to refresh.
    */
   const sendMessage = useCallback(
     async (message: string) => {
       await agentChat.sendMessage(message);
+      if (isAuthenticated) await refreshCart(true); // silent refresh
     },
-    [agentChat],
+    [agentChat, isAuthenticated, refreshCart],
   );
 
   /**
-   * Send event (wraps agentChat with cart refresh)
+   * Send event. The Add button adds to the cart straight away for signed-in
+   * users (guests get a sign-in prompt), and signing in inside the chat adds
+   * the item the guest chose, so both refresh the site's cart.
    */
   const sendEvent = useCallback(
-    async (eventType: string, eventData?: any, displayMessage?: string) => {
+    async (
+      eventType: ChatEventType,
+      eventData?: Record<string, unknown>,
+      displayMessage?: string,
+    ) => {
       await agentChat.sendEvent(eventType, eventData, displayMessage);
-
-      // Refresh cart if event is add_to_cart
-      if (eventType === "add_to_cart") {
+      // Right after an in-chat sign-in, isAuthenticated here can still be stale
+      const justSignedIn = eventType === "form_done" && eventData?.formId === "login";
+      if ((eventType === "add_to_cart" && isAuthenticated) || justSignedIn) {
         await refreshCart(true); // silent refresh
       }
     },
-    [agentChat, refreshCart],
+    [agentChat, isAuthenticated, refreshCart],
   );
 
   /**
