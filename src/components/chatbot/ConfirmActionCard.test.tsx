@@ -36,16 +36,17 @@ describe("ConfirmActionCard", () => {
     mockChatbotContext.status = "awaitingConfirm";
   });
 
-  it("should render proposal summary and parameters", () => {
+  it("should render the proposal summary without raw parameters", () => {
     render(<ConfirmActionCard proposal={mockProposal} />);
 
     expect(screen.getByText("Confirm Action")).toBeInTheDocument();
     expect(
       screen.getByText("Add 3 KG of Chili (Dried) for RWF 9,000"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Parameters:")).toBeInTheDocument();
-    expect(screen.getByText("productId:")).toBeInTheDocument();
-    expect(screen.getByText("prod-1")).toBeInTheDocument();
+    // Field names and ids must never reach the user
+    expect(screen.queryByText("Parameters:")).not.toBeInTheDocument();
+    expect(screen.queryByText(/productId/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/prod-1/)).not.toBeInTheDocument();
   });
 
   it("should show Confirm and Cancel buttons", () => {
