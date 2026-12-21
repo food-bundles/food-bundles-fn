@@ -201,18 +201,22 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
   }, []);
 
   /**
-   * Send message (wraps agentChat with cart refresh)
+   * Send message. A typed order ("order 3kg rice") adds to the cart straight
+   * away for signed-in users, so the site's cart is refreshed after it.
+   * Guests have no cart to refresh.
    */
   const sendMessage = useCallback(
     async (message: string) => {
       await agentChat.sendMessage(message);
+      if (isAuthenticated) await refreshCart(true); // silent refresh
     },
-    [agentChat],
+    [agentChat, isAuthenticated, refreshCart],
   );
 
   /**
-   * Send event. add_to_cart only creates a proposal (or a sign-in prompt for
-   * guests); the cart is refreshed after the proposal is confirmed.
+   * Send event. The Add button adds to the cart straight away for signed-in
+   * users (guests get a sign-in prompt), and signing in inside the chat adds
+   * the item the guest chose, so both refresh the site's cart.
    */
   const sendEvent = useCallback(
     async (
@@ -221,8 +225,13 @@ export function ChatbotProvider({ children }: ChatbotProviderProps) {
       displayMessage?: string,
     ) => {
       await agentChat.sendEvent(eventType, eventData, displayMessage);
+      // Right after an in-chat sign-in, isAuthenticated here can still be stale
+      const justSignedIn = eventType === "form_done" && eventData?.formId === "login";
+      if ((eventType === "add_to_cart" && isAuthenticated) || justSignedIn) {
+        await refreshCart(true); // silent refresh
+      }
     },
-    [agentChat],
+    [agentChat, isAuthenticated, refreshCart],
   );
 
   /**
