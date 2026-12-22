@@ -65,11 +65,6 @@ function ApplyRole() {
   const [done, setDone] = useState<null | { status: "ACTIVE" | "PENDING"; label: string; role: string }>(null);
   const [switching, setSwitching] = useState(false);
 
-  // Signed-in people only: send others to log in, then back here
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.replace(buildLoginUrl());
-  }, [isLoading, isAuthenticated, router]);
-
   const load = () =>
     roleApplicationService
       .getOptions()
@@ -147,7 +142,31 @@ function ApplyRole() {
     }
   };
 
-  if (isLoading || !isAuthenticated || !loaded) {
+  // Not signed in: the application is for an existing account (same email and password)
+  if (!isLoading && !isAuthenticated) {
+    return (
+      <div className="mx-auto flex max-w-[640px] flex-col gap-5 px-4 py-12 sm:px-8">
+        <span className="text-[13px] font-bold uppercase tracking-[1.2px] text-[#00A43A]">Role access application</span>
+        <h1 className="m-0 text-[clamp(28px,4vw,40px)] font-bold leading-tight tracking-[-1px] text-[#0B2E1F] [font-family:var(--font-inter-tight),sans-serif]">
+          Add a customer or farmer role to your account
+        </h1>
+        <p className="m-0 text-[16px] text-[#4A6358]">
+          Already on Food Bundles (for example as an aggregator)? Log in with the email and password you use now, then ask for the
+          customer or farmer role. Food Bundles approves it, and you switch to it from your account menu, with the same email and password.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Link href={buildLoginUrl()} className="inline-flex h-12 items-center rounded-full bg-[#0B2E1F] px-6 text-[16px] font-bold text-white hover:bg-[#0F5C36]">
+            Log in to apply
+          </Link>
+          <Link href="/signup" className="inline-flex h-12 items-center rounded-full border border-[#0B2E1F] px-6 text-[16px] font-bold text-[#0B2E1F]">
+            New here? Create an account
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading || !loaded) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <Loader2 className="h-6 w-6 animate-spin text-[#00A43A]" aria-label="Loading" />
@@ -161,12 +180,12 @@ function ApplyRole() {
   return (
     <div className="mx-auto flex max-w-[860px] flex-col gap-6 px-4 py-10 sm:px-8">
       <header className="flex flex-col gap-2">
-        <span className="text-[13px] font-bold uppercase tracking-[1.2px] text-[#00A43A]">Your Food Bundles account</span>
+        <span className="text-[13px] font-bold uppercase tracking-[1.2px] text-[#00A43A]">Role access application</span>
         <h1 className="m-0 text-[clamp(28px,4vw,40px)] font-bold leading-tight tracking-[-1px] text-[#0B2E1F] [font-family:var(--font-inter-tight),sans-serif]">
           Add a role to your account
         </h1>
         <p className="m-0 text-[16px] text-[#4A6358]">
-          One account, one password: once you have the role, switch to it from your account menu.
+          Customer or farmer, on the same email and password. Once approved, switch to it from your account menu.
         </p>
       </header>
 
@@ -218,7 +237,7 @@ function ApplyRole() {
       ) : options.length === 0 ? (
         <section className="rounded-2xl border border-[#DCE6DF] bg-white p-8 text-center">
           <p className="m-0 text-[16px] text-[#4A6358]">
-            There are no roles to apply for from the account you&apos;re using right now. Contact Food Bundles if you need another role.
+            You already have the customer and farmer roles (or a request is waiting). Switch between them from your account menu.
           </p>
           <Link href="/" className="mt-4 inline-flex h-12 items-center rounded-full bg-[#0B2E1F] px-6 text-[16px] font-bold text-white hover:bg-[#0F5C36]">
             Home

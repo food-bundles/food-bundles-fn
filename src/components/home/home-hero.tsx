@@ -35,8 +35,9 @@ export function HomeHero() {
             restaurants, hotels and schools through distribution, instant payment and contract farming.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/signup" className="fb-arrow inline-flex min-h-12 items-center gap-1 rounded-full bg-[#0B2E1F] px-6 text-[17px] font-bold text-white">
-              Apply for access <span className="fb-chev">›</span>
+            {/* Another role (customer or farmer) on an existing account; the page offers sign-up to new people */}
+            <Link href="/apply-role" className="fb-arrow inline-flex min-h-12 items-center gap-1 rounded-full bg-[#0B2E1F] px-6 text-[17px] font-bold text-white">
+              Role access application <span className="fb-chev">›</span>
             </Link>
             <Link href="/shop" className="fb-arrow inline-flex min-h-12 items-center gap-1.5 rounded-full bg-white px-6 text-[17px] font-bold text-[#0B2E1F]">
               Shop today&apos;s market <span className="fb-chev">›</span>

@@ -76,6 +76,12 @@ export const roleApplicationService = {
   },
   cancel: async (id: string) => (await createAxiosClient().post(`/role-applications/mine/${id}/cancel`)).data,
 
+  /** Super admin in their customer account: the customer types they may act as (prices follow) */
+  getActingCustomerType: async (): Promise<{ canPick: boolean; current?: string | null; types?: { id: string; name: string }[] }> =>
+    (await createAxiosClient().get("/role-applications/acting-customer-type")).data?.data ?? { canPick: false },
+  setActingCustomerType: async (customerTypeId: string): Promise<{ message: string }> =>
+    (await createAxiosClient().put("/role-applications/acting-customer-type", { customerTypeId })).data,
+
   // Dashboard
   list: async (status = "PENDING"): Promise<RoleApplication[]> =>
     (await createAxiosClient().get("/role-applications", { params: { status } })).data?.data ?? [],
