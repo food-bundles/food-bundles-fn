@@ -2,12 +2,17 @@ import React from "react";
 import Link from "next/link";
 import { ChevronRight, Mail, MapPin, MessageCircle } from "lucide-react";
 import { LegalTabs, LegalToc, PrintButton } from "./legal-page-client";
+import { LEGAL_TEXT, type LegalLanguage } from "./legal-text";
 
 interface LegalPageProps {
   title: string;
   description?: string;
   /** Leave out on pages that are not legal documents (e.g. About) */
   lastUpdated?: string;
+  /** Language of the document; the fixed words around it (tabs, "On this page", ...) follow it */
+  language?: LegalLanguage;
+  /** Where each language of this document lives; shows an English / Kinyarwanda switch when given */
+  languageLinks?: Record<LegalLanguage, string>;
   children: React.ReactNode;
 }
 
@@ -82,13 +87,14 @@ function List({ items, variant = "clauses" }: { items: React.ReactNode[]; varian
   );
 }
 
-function ContactCard() {
+function ContactCard({ language }: { language: LegalLanguage }) {
+  const text = LEGAL_TEXT[language];
   return (
     <aside className="mt-14 rounded-2xl bg-[#F6F9F7] p-6 sm:p-8 print:border print:border-gray-300 print:bg-white">
       <h2 className="m-0 text-[20px] font-bold text-[#0B2E1F] [font-family:var(--font-inter-tight),sans-serif]">
-        Questions about this document?
+        {text.questions}
       </h2>
-      <p className="mb-5 mt-2 text-[15px] text-[#4A6358]">Our team will answer within one working day.</p>
+      <p className="mb-5 mt-2 text-[15px] text-[#4A6358]">{text.answer}</p>
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-3">
         <li className="flex items-start gap-2.5 text-[15px]">
           <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#00A43A]" />
@@ -107,9 +113,12 @@ function ContactCard() {
   );
 }
 
-export function LegalPage({ title, description, lastUpdated, children }: LegalPageProps) {
+const LANGUAGE_NAMES: Record<LegalLanguage, string> = { en: "English", rw: "Kinyarwanda" };
+
+export function LegalPage({ title, description, lastUpdated, language = "en", languageLinks, children }: LegalPageProps) {
+  const text = LEGAL_TEXT[language];
   return (
-    <div className="bg-white">
+    <div className="bg-white" lang={language === "rw" ? "rw" : "en"}>
       <section className="relative overflow-hidden bg-[#0B2E1F] text-white print:bg-white print:text-black">
         <div
           aria-hidden="true"
@@ -121,9 +130,9 @@ export function LegalPage({ title, description, lastUpdated, children }: LegalPa
         />
         <div className="relative mx-auto max-w-[1180px] px-4 pt-10 sm:px-8 sm:pt-14">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[14px] text-white/70 print:hidden">
-            <Link href="/" className="hover:text-white">Home</Link>
+            <Link href="/" className="hover:text-white">{text.home}</Link>
             <ChevronRight className="h-4 w-4" />
-            <span>Legal</span>
+            <span>{text.legal}</span>
             <ChevronRight className="h-4 w-4" />
             <span aria-current="page" className="font-bold text-white">{title}</span>
           </nav>
@@ -138,26 +147,46 @@ export function LegalPage({ title, description, lastUpdated, children }: LegalPa
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-white/75 print:text-gray-700">
             {lastUpdated && (
               <span>
-                Last updated <b className="text-white print:text-black">{lastUpdated}</b>
+                {text.lastUpdated} <b className="text-white print:text-black">{lastUpdated}</b>
               </span>
             )}
             <span>Food Bundles Ltd · Kigali, Rwanda</span>
-            <PrintButton />
+            <PrintButton language={language} />
+            {languageLinks && (
+              <nav aria-label={text.language} className="flex items-center gap-1 rounded-full border border-white/30 p-0.5 print:hidden">
+                {(Object.keys(LANGUAGE_NAMES) as LegalLanguage[]).map((code) => (
+                  <Link
+                    key={code}
+                    href={languageLinks[code]}
+                    replace
+                    scroll={false}
+                    lang={code}
+                    hrefLang={code}
+                    aria-current={code === language ? "true" : undefined}
+                    className={`inline-flex min-h-8 items-center rounded-full px-3.5 text-[14px] font-bold transition-colors ${
+                      code === language ? "bg-white text-[#0B2E1F]" : "text-white hover:bg-white/10"
+                    }`}
+                  >
+                    {LANGUAGE_NAMES[code]}
+                  </Link>
+                ))}
+              </nav>
+            )}
           </div>
 
-          <LegalTabs />
+          <LegalTabs language={language} />
         </div>
       </section>
 
       <div className="mx-auto grid max-w-[1180px] gap-10 px-4 py-10 sm:px-8 sm:py-14 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-16">
         <aside className="print:hidden">
           <div className="lg:sticky lg:top-24">
-            <LegalToc />
+            <LegalToc language={language} />
           </div>
         </aside>
         <article data-legal-article className="min-w-0 max-w-[760px]">
           {children}
-          <ContactCard />
+          <ContactCard language={language} />
         </article>
       </div>
     </div>
