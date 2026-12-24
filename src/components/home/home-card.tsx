@@ -340,8 +340,9 @@ export function AppsAndCta() {
             <p className="m-0 text-[17px] text-[#4A6358]">Every member is verified. Applying takes about three minutes.</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/signup" className="fb-arrow inline-flex min-h-[52px] items-center gap-1 rounded-full bg-[#0B2E1F] px-7 text-[17px] font-bold text-white">
-              Apply for access <span className="fb-chev">›</span>
+            {/* Another role (customer or farmer) on an existing account; the page offers sign-up to new people */}
+            <Link href="/apply-role" className="fb-arrow inline-flex min-h-[52px] items-center gap-1 rounded-full bg-[#0B2E1F] px-7 text-[17px] font-bold text-white">
+              Role access application <span className="fb-chev">›</span>
             </Link>
             <Link href="/support" className="inline-flex min-h-[52px] items-center rounded-full border border-[#0B2E1F] px-7 text-[17px] font-bold text-[#0B2E1F]">
               Talk to us
